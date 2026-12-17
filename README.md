@@ -1,0 +1,38 @@
+# Hustly Match: prototype
+
+This is a high-fidelity interactive prototype of AI-assisted team matching for Hustlyspace competitions (HACK@HUSTLY 2026).
+All people, teams and results are fictional. AI behaviour is simulated in the browser, and the UI labels it as simulated.
+
+## Run
+
+```bash
+npm install
+npm run dev            # http://localhost:5173
+npm run build          # static build → dist/
+npm run build:single   # one self-contained HTML file → dist-single/index.html
+```
+
+## Demo path (about 3 minutes)
+
+1. **As Linh (student):** Find teammates → Find a team → answer the 3 questions (try "Try an example", then Apply all) → watch the analysis → swipe or press buttons. Interested on *Team Phoenix* gives an instant mutual match → Start the conversation.
+2. **Open Demo (bottom-right, or top-right on mobile) → switch to Quân (leader):** Find members → see the AI Team Gap → Discover → Interested on *Đặng Thùy Linh*.
+3. **Switch back to Linh:** Interested on *The Next Wave* → mutual match → ask for an invitation. As Quân, send the invitation. As Linh, accept. The app rechecks capacity, then shows Joined.
+4. **Demo → Simulate AI outage** to see the rule-based fallback. **Demo → Reset** to start over. **`#/kit`** shows the design system.
+
+Use the sun/moon switch in the top nav to change the background between dark and white.
+
+Keyboard on Discover: ← skip · → interested · S save · U undo · D details.
+
+## Structure
+
+```
+src/
+  data/mock.js          fictional competitions, people, teams, skill graph
+  engine/matching.js    hard filter → normalise → weighted score → explain → rank
+  state/                store (reducer + localStorage), match actions, hash router
+  components/           UI kit (ui.jsx) and MatchCard
+  screens/              Competition, Preferences, Analyzing, Discover, MyMatches, Connection, Kit, modals
+  styles/               tokens.css (design tokens) and app.css
+docs/HANDOFF.md         creative direction, design system, coverage checklist, assumptions, limitations
+```
+# HustlyMatch
