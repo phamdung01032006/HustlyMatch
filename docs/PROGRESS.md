@@ -28,9 +28,10 @@ Nhánh làm việc: `feature/backend`.
 | 6 | Test thuật toán: bộ test vàng, test tính chất (`MATCHING.md` §6) | ✅ Xong (344 test) |
 | 7 | Database SQLite, business logic (mutual match, vào đội, chuyển trạng thái) | ✅ Xong |
 | 8 | API FastAPI và test API | ✅ Xong (20 test API, tổng 364) |
-| 9 | Frontend: chế độ gọi API (`VITE_API_URL`) | ⏳ |
-| 10 | Build, chạy thử toàn bộ | ⏳ |
-| 11 | Deploy GitHub Pages (nhánh `gh-pages`) | ⏳ |
+| 9 | Frontend: chế độ gọi API (`VITE_API_URL`) | ✅ Xong |
+| 10 | Build, chạy thử toàn bộ | ✅ Xong (chưa bấm thử bằng mắt trên trình duyệt) |
+| 11 | Deploy GitHub Pages (nhánh `gh-pages`) | 🟡 Đã đẩy nhánh, chờ chủ repo bật Pages |
+| 12 | Host backend (Render…) và build Pages trỏ vào nó | ⏳ Chưa làm |
 
 ## Nhật ký
 
@@ -42,6 +43,9 @@ Nhánh làm việc: `feature/backend`.
 - **18/12** — `backend/app/engine.py` port từ JS. `scripts/dump_engine.mjs` xuất kết quả JS cho 7 kịch bản (mặc định, AI tắt, bỏ qua sở thích, sở thích tự chọn, đã vào đội…), `tests/test_parity.py` so từng trường: khớp hoàn toàn. Thêm `tests/test_engine.py` (bộ test vàng và test tính chất). Tổng 344 test qua.
 - **18/12** — Backend: `app/db.py` (SQLite, mọi bảng có cột `session`, mỗi trình duyệt một sandbox), `app/service.py` (logic nghiệp vụ), `app/main.py` (FastAPI). Server quyết định: còn chỗ không, có match hai chiều không (Phoenix/Signal thích Linh và Minh Anh thích Next Wave là dữ liệu giả lập; Linh ↔ Quân là thật), Byte Brigade hết chỗ đúng lúc bấm, chuyển trạng thái hợp lệ, vào đội trong một transaction (`BEGIN IMMEDIATE`). Ràng buộc `UNIQUE (session, user_id, team_id)` để bấm hai lần không ra hai match. `tests/test_api.py` chạy hết các luồng demo, kể cả hai người tranh chỗ cuối cùng cùng lúc.
 - **18/12** — Sửa câu mở lời cũ "I'm aiming to aim for a prize" thành "I want to aim for a prize" ở cả hai engine.
+- **18/12** — Frontend chế độ server: `src/state/remote.js` (gọi API, id phiên, đổi action thành request). `store.jsx` vẫn cập nhật ngay trên máy rồi gửi request lần lượt theo thứ tự bấm, và chỉ nhận state của server khi không còn request nào đang chờ. Nút "Interested" chờ server trả kết quả (match, chờ, hết chỗ). Màn Analyzing lấy xếp hạng từ `/api/recommendations`. Không có `VITE_API_URL` thì chạy như cũ.
+- **18/12** — Chạy thử: build chế độ server, chạy backend thật, script Node dùng chính `remote.js` đi hết luồng (đặt lại phiên, lưu sở thích, xếp hạng, bỏ qua/hoàn tác, Byte hết chỗ, Linh ↔ Quân match thật, xin lời mời, mời, vào đội, chặn chuyển trạng thái sai, feedback, AI hỏng). Tất cả qua. Chưa bấm thử bằng mắt trên trình duyệt.
+- **18/12** — Commit `cf3278f`, đẩy nhánh `feature/backend`. Build bản Pages (`--base=/HustlyMatch/`, chế độ trình duyệt) và đẩy lên nhánh `gh-pages`. Thử bật Pages qua API thì bị từ chối (không có quyền admin).
 
 ## API
 
@@ -72,4 +76,6 @@ Chạy: `cd backend && python -m venv .venv && .venv/Scripts/pip install -r requ
 
 ## Lưu ý
 
+- **Deploy lại Pages:** `npx vite build --base=/HustlyMatch/ --outDir <thư mục tạm>`, thêm file `.nojekyll`, rồi đẩy thư mục đó lên nhánh `gh-pages` (`npm run build:pages` cũng build được nhưng ra `dist/`).
+- **Backend online:** chưa host. Khi host (Render: build `pip install -r requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, root `backend/`), build lại Pages với `VITE_API_URL=<url backend>`. Trên gói miễn phí SQLite mất dữ liệu khi server khởi động lại; với demo thì chấp nhận được.
 - **GitHub Pages:** tài khoản `Kazuto4869` có quyền push nhưng không có quyền admin trên `phamdung01032006/HustlyMatch`. Sau khi đẩy nhánh `gh-pages`, chủ repo phải vào Settings → Pages → chọn nhánh `gh-pages` một lần.
