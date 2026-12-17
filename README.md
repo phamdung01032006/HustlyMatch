@@ -34,5 +34,6 @@ src/
   screens/              Competition, Preferences, Analyzing, Discover, MyMatches, Connection, Kit, modals
   styles/               tokens.css (design tokens) and app.css
 docs/HANDOFF.md         creative direction, design system, coverage checklist, assumptions, limitations
+docs/MATCHING.md        proposed unsupervised matching algorithm for the backend (formulas, embeddings, evaluation)
 ```
 # HustlyMatch
