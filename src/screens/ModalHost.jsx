@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FbProfileLine, contactOf, fbAccess } from '../components/Facebook.jsx'
 import { motion, useReducedMotion } from 'motion/react'
 import { AlertTriangle, ArrowLeft, ArrowRight, Bookmark, BookmarkCheck, Check, CircleHelp, Compass, ExternalLink, FileText, MessageSquare, Puzzle, Search, ThumbsDown, ThumbsUp, X, Lock, Plus, ArrowRightLeft } from 'lucide-react'
 import { CAPS, COMPETITIONS, GOALS, PEOPLE, ROLES, TEAMS, TIMES } from '../data/mock.js'
@@ -228,7 +229,7 @@ export function GapStatus({ status }) {
 /* =================== SCR08 — Full profile =================== */
 function ProfileModal({ open, id, onClose }) {
   const { state, world } = useStore()
-  const { open: openModal } = useUI()
+  const { open: openModal, toast } = useUI()
   const actions = useMatchActions()
   const r = useResult(id)
   if (!id || !r) return <Modal open={false} onClose={onClose} />
@@ -258,6 +259,15 @@ function ProfileModal({ open, id, onClose }) {
         <ScoreTile score={r.score} level={r.level} size="sm" fallback={r.fallback} />
         <span className="profile__aitxt"><Label>AI compatibility</Label><b>{r.headline}</b><span className="link">View detailed explanation <ArrowRight aria-hidden /></span></span>
       </button>
+
+      {(() => {
+        const contact = contactOf(id, world)
+        const active = matched && !['closed', 'expired'].includes(matched.status)
+        const access = active ? fbAccess(matched, persona === 'u-quan', world, matched.userId === 'u-linh' && matched.teamId === 't-nextwave') : null
+        const who = contact ? given(contact) : e.name
+        const copyFb = async (url) => { try { await navigator.clipboard.writeText(url) } catch { /* clipboard blocked */ } toast('Facebook link copied', { tone: 'success' }) }
+        return <FbProfileLine person={contact} access={access} name={who} onCopy={copyFb} label={isTeam ? `${who} · ${e.name} leader` : `${who} on Facebook`} />
+      })()}
 
       <div className="profile__grid">
         <section>

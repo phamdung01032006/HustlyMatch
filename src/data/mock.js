@@ -211,6 +211,25 @@ export const PEOPLE = {
  * Teams. `lookingFor` = today's Hustlyspace "Looking for" tags. `needRole/goal/time/meeting`
  * = the leader's Hustly Match recruitment preferences (null = not set → shown as Unknown, BR11).
  */
+/**
+ * Optional Facebook link from the Hustlyspace profile (not a required field).
+ * Handles are fictional demo placeholders, not real accounts. Profiles left out
+ * of this list have no link, as many real profiles won't.
+ */
+const FACEBOOK = {
+  'u-linh': 'hustlymatch.demo.thuylinh',
+  'u-quan': 'hustlymatch.demo.minhquan',
+  'u-thutrang': 'hustlymatch.demo.thutrang',
+  'u-s1': 'hustlymatch.demo.tuenhi',
+  'u-b1': 'hustlymatch.demo.hailong',
+  'u-m1': 'hustlymatch.demo.baongoc',
+  'u-minhanh': 'hustlymatch.demo.minhanh',
+  'u-giabao': 'hustlymatch.demo.giabao',
+  'u-phuongthao': 'hustlymatch.demo.phuongthao',
+  'u-khanhvy': 'hustlymatch.demo.khanhvy',
+}
+for (const [id, handle] of Object.entries(FACEBOOK)) PEOPLE[id].facebook = `https://www.facebook.com/${handle}`
+
 export const TEAMS = {
   't-nextwave': {
     id: 't-nextwave', name: 'The Next Wave', initials: 'NW', competition: 'bic26', school: 'NEU', major: 'Business', accent: 'sun',

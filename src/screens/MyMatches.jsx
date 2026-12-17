@@ -1,10 +1,11 @@
 // SCR10 — My matches: Matched · Pending · Saved
-import { ArrowRight, Clock, Eye, Trash2, Undo2, ArrowRightLeft } from 'lucide-react'
+import { ArrowRight, Clock, Eye, Trash2, Undo2, ArrowRightLeft, Lock } from 'lucide-react'
 import { COMPETITIONS, PEOPLE, TEAMS } from '../data/mock.js'
 import { scorePair, given } from '../engine/matching.js'
 import { navigate, useStore, useUI, matchesFor, otherSideId, matchKey } from '../state/store.jsx'
 import { useMatchActions } from '../state/actions.js'
 import { Avatar, Badge, Button, EmptyState, Label, Segmented, SimTag, StickerBurst, StickerStar, cx } from '../components/ui.jsx'
+import { FbMark, fbAccess } from '../components/Facebook.jsx'
 
 export const STATUS = {
   matched: { tone: 'success', label: 'Mutual match' },
@@ -51,6 +52,8 @@ export default function MyMatches({ tab }) {
           const r = score(id)
           const s = STATUS[m.status]
           const live = ['matched', 'connecting', 'invited', 'joined'].includes(m.status)
+          const fb = live ? fbAccess(m, isLeader, world, m.userId === 'u-linh' && m.teamId === 't-nextwave') : null
+          const fbWho = isLeader ? given(PEOPLE[id]) : (fb?.other.person ? given(fb.other.person) : nameOf(id))
           return (
             <article key={m.id} className={cx('mrow', !live && 'is-faded')}>
               <Avatar id={id} size="lg" />
@@ -62,6 +65,14 @@ export default function MyMatches({ tab }) {
               <span className="mrow__score"><b>{r.score}%</b> fit</span>
               <p className="mrow__last">{m.log[m.log.length - 1].text}</p>
               <div className="mrow__act">
+                {fb?.other.status === 'shared' && (
+                  <a className="fbbtn" href={fb.other.url} target="_blank" rel="noopener noreferrer" title={`Open ${fbWho}'s Facebook${fb.other.simulated ? ' (demo link)' : ''}`}>
+                    <FbMark /><span>Facebook</span>
+                  </a>
+                )}
+                {fb?.other.status === 'waiting' && (
+                  <span className="fbwait" title={`${fbWho} hasn't shared their Facebook link yet`}><Lock aria-hidden /> Facebook not shared yet</span>
+                )}
                 <Button variant={live ? 'primary' : 'secondary'} iconRight={ArrowRight} onClick={() => navigate(`/match/connect/${encodeURIComponent(m.id)}`)}>{m.status === 'joined' ? 'Open team' : live ? 'Continue connection' : 'View'}</Button>
               </div>
             </article>

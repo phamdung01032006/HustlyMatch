@@ -7,6 +7,7 @@ import { given, icebreaker, scorePair } from '../engine/matching.js'
 import { navigate, useStore, useUI } from '../state/store.jsx'
 import { Avatar, Badge, Button, EmptyState, Label, Segmented, SimTag, Slots, StickerStar, StickerDot, StickerBurst, cx } from '../components/ui.jsx'
 import { STATUS } from './MyMatches.jsx'
+import { FbLink, FbMark, fbAccess, fbShort } from '../components/Facebook.jsx'
 
 const STEPS = ['Matched', 'Talking', 'Invitation', 'Joined']
 const STEP_OF = { matched: 0, connecting: 1, invited: 2, joined: 3 }
@@ -45,6 +46,13 @@ export default function Connection({ id }) {
   const step = STEP_OF[m.status] ?? -1
   const live = ['matched', 'connecting', 'invited'].includes(m.status)
 
+  const fb = fbAccess(m, isLeader, world, realPair)
+  const fbName = isLeader ? given(user) : (fb.other.person ? given(fb.other.person) : team.name)
+  const copyFb = async (url) => {
+    try { await navigator.clipboard.writeText(url) } catch { /* clipboard blocked */ }
+    toast('Facebook link copied', { tone: 'success' })
+  }
+  const toggleShare = () => dispatch({ type: 'matchPatch', id: m.id, patch: { share: { ...(m.share || {}), [fb.meSide]: !fb.me.shared } } })
   const setStatus = (status, log) => dispatch({ type: 'matchStatus', id: m.id, status, log })
   const copy = async () => {
     try { await navigator.clipboard.writeText(text) } catch { /* clipboard blocked — still continue */ }
@@ -140,11 +148,28 @@ export default function Connection({ id }) {
                 </li>
               ))}
             </ul>
-            <label className="privacy">
-              <input type="checkbox" checked={m.shareContact} onChange={() => dispatch({ type: 'matchPatch', id: m.id, patch: { shareContact: !m.shareContact } })} />
-              <span className="demo__toggle" aria-hidden />
-              <span><b>Share my contact details with {otherName}</b><small><Lock aria-hidden /> Off by default. Only shared with your consent.</small></span>
-            </label>
+            <div className="contact" aria-labelledby="fb-t">
+              <Label id="fb-t">Connect on Facebook</Label>
+              {fb.other.status === 'shared' ? (
+                <>
+                  <FbLink url={fb.other.url} label={isLeader ? `${fbName} on Facebook` : `${fbName} · ${team.name} leader`} onCopy={() => copyFb(fb.other.url)} />
+                  {fb.other.simulated && <SimTag>Demo link · {fbName}'s sharing is simulated</SimTag>}
+                </>
+              ) : fb.other.status === 'waiting' ? (
+                <p className="contact__note"><Lock aria-hidden /> {fbName} has a Facebook link on their profile. It shows here once they choose to share it.</p>
+              ) : (
+                <p className="contact__note"><FbMark className="is-off" /> {fbName} hasn't added a Facebook link to their Hustly profile (it's optional). Keep talking through Hustlyspace messages.</p>
+              )}
+              {fb.me.url ? (
+                <label className="privacy">
+                  <input type="checkbox" checked={fb.me.shared} onChange={toggleShare} />
+                  <span className="demo__toggle" aria-hidden />
+                  <span><b>Share my Facebook with {otherName}</b><small><Lock aria-hidden /> {fb.me.shared ? `Sharing ${fbShort(fb.me.url)}. Turn it off any time.` : 'Off by default. Only shared with your consent.'}</small></span>
+                </label>
+              ) : (
+                <p className="contact__note">Your Hustly profile has no Facebook link to share. <button type="button" className="link link--sm" onClick={() => toast('Add it under Hustlyspace → Profile → Social links (an existing Hustlyspace page). It stays optional.')}>How to add one</button></p>
+              )}
+            </div>
           </section>
 
           {/* Next step — AD05 */}

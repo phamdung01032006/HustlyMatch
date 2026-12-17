@@ -26,7 +26,7 @@ export const initialState = () => ({
   decisions: blankObj(), // profileId → 'skipped' | 'interested' | 'withdrawn' | 'unavailable'
   saved: blankArr(),
   lastSkip: blank(),
-  matches: {}, // id → { id, userId, teamId, status, createdAt, checklist, shareContact, log[] }
+  matches: {}, // id → { id, userId, teamId, status, createdAt, checklist, share: { user, team } (each side's own consent to show its Facebook link), log[] }
   members: {}, // teamId → member ids (after joins)
   recruiting: {}, // teamId → bool override
   closedReason: {},
@@ -70,7 +70,7 @@ function reducer(state, a) {
       if (a.mutual) {
         const id = matchId(a.mutual.userId, a.mutual.teamId)
         if (!state.matches[id]) {
-          next.matches = { ...state.matches, [id]: { id, ...a.mutual, status: 'matched', createdAt: now(), checklist: {}, shareContact: false, log: [{ t: now(), text: 'Mutual interest confirmed' }] } }
+          next.matches = { ...state.matches, [id]: { id, ...a.mutual, status: 'matched', createdAt: now(), checklist: {}, share: { user: false, team: false }, log: [{ t: now(), text: 'Mutual interest confirmed' }] } }
         }
       }
       return next

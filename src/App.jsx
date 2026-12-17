@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { MotionConfig } from 'motion/react'
-import { Bell, ChevronDown, FlaskConical, LayoutGrid, RotateCcw, Users, X, Inbox, SlidersHorizontal, Compass, ArrowLeft, Palette, Sun, Moon } from 'lucide-react'
+import { MotionConfig, AnimatePresence, motion } from 'motion/react'
+import { Bell, ChevronDown, FlaskConical, LayoutGrid, RotateCcw, Users, X, Inbox, SlidersHorizontal, Compass, ArrowLeft, Palette, Sun, Moon, Pause, Play } from 'lucide-react'
 import { StoreProvider, navigate, useRoute, useStore, useUI, matchesFor } from './state/store.jsx'
-import { Avatar, Toasts, Button, cx, Badge } from './components/ui.jsx'
-import { PEOPLE, PERSONAS } from './data/mock.js'
+import { Avatar, Toasts, Button, cx, Badge, StickerStar, StickerBurst, StickerPiece } from './components/ui.jsx'
+import { PEOPLE, PERSONAS, COMPETITIONS } from './data/mock.js'
 import CompetitionDetail from './screens/CompetitionDetail.jsx'
 import Preferences from './screens/Preferences.jsx'
 import Analyzing from './screens/Analyzing.jsx'
@@ -91,7 +91,7 @@ function TopNav({ path }) {
 }
 
 /* ---------------- Click "pop" on buttons (purely visual) ---------------- */
-const POP_TARGETS = '.btn, .act, .ibtn, .role, .tile, .seg__opt, .theme-switch, .sidebar__item, .mtabs__item'
+const POP_TARGETS = '.btn, .act, .ibtn, .role, .tile, .seg__opt, .theme-switch, .sidebar__item, .mtabs__item, .fbbtn, .fblink__open'
 function usePressPop() {
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
@@ -152,37 +152,124 @@ function useMatchNav() {
   const p = state.persona
   const matched = matchesFor(state, p).filter((m) => ['matched', 'connecting', 'invited'].includes(m.status)).length
   return [
-    { to: '/match/discover', label: 'Discover', icon: Compass },
-    { to: '/match/matches', label: 'My matches', icon: Inbox, count: matched || undefined },
-    { to: '/match/preferences/edit', label: 'Preferences', icon: SlidersHorizontal },
+    { to: '/match/discover', key: 'discover', label: 'Discover', icon: Compass },
+    { to: '/match/matches', key: 'matches', label: 'My matches', icon: Inbox, count: matched || undefined },
+    { to: '/match/preferences/edit', key: 'prefs', label: 'Preferences', icon: SlidersHorizontal },
   ]
+}
+
+const TIPS = {
+  student: [
+    { t: 'Keys work too', d: 'Press → for Interested, ← to skip, U to undo.', s: 'star' },
+    { t: 'Unknown isn\u2019t low', d: 'Missing info is left out of your score, never counted against you.', s: 'burst' },
+    { t: 'A match isn\u2019t joining', d: 'You both confirm before anyone is added to a team.', s: 'piece' },
+    { t: 'Not sure yet?', d: 'Save a team and find it later under My matches → Saved.', s: 'star' },
+  ],
+  leader: [
+    { t: 'Keys work too', d: 'Press → for Interested, ← to skip, U to undo.', s: 'star' },
+    { t: 'Find your missing piece', d: 'Your Team Gap in Preferences shows the role still uncovered.', s: 'piece' },
+    { t: 'Unknown isn\u2019t low', d: 'Missing info is left out of a candidate\u2019s score, never counted against them.', s: 'burst' },
+    { t: 'Invite after talking', d: 'A match opens a conversation. You send the invitation when ready.', s: 'star' },
+  ],
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+// Whole days from today (local) to a "15 Jan 2027"-style date; null if it can't be read
+function daysUntil(dateText) {
+  const [d, mon, y] = dateText.split(' ')
+  const m = MONTHS.indexOf(mon)
+  if (m < 0) return null
+  const end = new Date(Number(y), m, Number(d))
+  const now = new Date()
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  return Math.round((end - today) / 86400000)
+}
+
+function SidebarTips({ leader }) {
+  const tips = TIPS[leader ? 'leader' : 'student']
+  const [i, setI] = useState(0)
+  const [paused, setPaused] = useState(() => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  const [hover, setHover] = useState(false)
+  useEffect(() => {
+    if (paused || hover) return
+    const t = setInterval(() => setI((n) => (n + 1) % tips.length), 6000)
+    return () => clearInterval(t)
+  }, [paused, hover, tips.length])
+  const tip = tips[i % tips.length]
+  const Sticker = tip.s === 'burst' ? StickerBurst : tip.s === 'piece' ? StickerPiece : StickerStar
+  return (
+    <section className="stips" aria-label="Tips" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      <div className="stips__head">
+        <span className="label">Tip {i % tips.length + 1}/{tips.length}</span>
+        <button type="button" className="stips__pause" onClick={() => setPaused((v) => !v)} aria-label={paused ? 'Play tips' : 'Pause tips'} title={paused ? 'Play tips' : 'Pause tips'}>
+          {paused ? <Play aria-hidden /> : <Pause aria-hidden />}
+        </button>
+      </div>
+      <div className="stips__body">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={i} className="stips__tip" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.28 }}>
+            <Sticker className="stips__sticker" />
+            <b>{tip.t}</b>
+            <p>{tip.d}</p>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+      <div className="stips__dots">
+        {tips.map((_, n) => (
+          <button key={n} type="button" className={cx('stips__dot', n === i % tips.length && 'is-on')} onClick={() => setI(n)} aria-label={`Show tip ${n + 1}`} aria-current={n === i % tips.length || undefined}>
+            {n === i % tips.length && !paused && !hover && <i key={i} />}
+          </button>
+        ))}
+      </div>
+    </section>
+  )
 }
 
 function MatchSidebar({ path }) {
   const items = useMatchNav()
   const { state } = useStore()
   const isLeader = state.persona === 'u-quan'
+  const q = state.queue[state.persona]
+  const total = q ? q.ids.length : 0
+  const seen = q ? Math.min(q.pos, total) : 0
+  const comp = COMPETITIONS.bic26
+  const left = daysUntil(comp.deadline)
   return (
     <aside className="sidebar" aria-label="Hustly Match">
       <a href="#/" className="sidebar__back"><ArrowLeft aria-hidden /> BIC 2026</a>
       <div className="sidebar__brand">
-        <span className="sidebar__mark" aria-hidden />
+        <span className="sidebar__mark" aria-hidden><i /></span>
         <span>hustly<br />match.</span>
       </div>
       <nav className="sidebar__nav">
-        {items.map((it) => (
-          <a key={it.to} href={`#${it.to}`} className={cx('sidebar__item', path.startsWith(it.to.replace('/edit', '')) && 'is-on')} aria-current={path.startsWith(it.to.replace('/edit', '')) ? 'page' : undefined}>
-            <it.icon aria-hidden />
-            <span>{it.label}</span>
-            {it.count && <span className="sidebar__count" aria-label={`${it.count} active`}>{it.count}</span>}
-          </a>
-        ))}
+        {items.map((it) => {
+          const on = path.startsWith(it.to.replace('/edit', ''))
+          return (
+            <a key={it.to} href={`#${it.to}`} className={cx('sidebar__item', `sidebar__item--${it.key}`, on && 'is-on')} aria-current={on ? 'page' : undefined}>
+              <it.icon aria-hidden />
+              <span>{it.label}</span>
+              {it.count && <span key={it.count} className="sidebar__count" aria-label={`${it.count} active`}>{it.count}</span>}
+            </a>
+          )
+        })}
       </nav>
+      <SidebarTips leader={isLeader} />
       <div className="sidebar__ctx">
         <span className="label">Matching as</span>
         <span className="sidebar__ctxval">{isLeader ? 'The Next Wave · recruiting' : 'Looking for a team'}</span>
+        <span className="label">{isLeader ? 'Candidates reviewed' : 'Teams reviewed'}</span>
+        {total ? (
+          <span className="sprog" role="img" aria-label={`${seen} of ${total} reviewed`}>
+            <span className="sprog__bar"><i style={{ width: `${(seen / total) * 100}%` }} /></span>
+            <span className="sprog__n">{seen}/{total}</span>
+          </span>
+        ) : <span className="sidebar__ctxval">Not started yet</span>}
         <span className="label">Competition</span>
-        <span className="sidebar__ctxval">Business Innovation Challenge 2026</span>
+        <span className="sidebar__ctxval sidebar__ctxval--tight">{comp.name}</span>
+        {left !== null && <span className="sdead">
+          <span className={cx('sdead__dot', left <= 0 && 'is-off')} aria-hidden />
+          {left > 1 ? `Registration closes in ${left} days` : left === 1 ? 'Registration closes tomorrow' : left === 0 ? 'Registration closes today' : 'Registration closed'}
+        </span>}
       </div>
     </aside>
   )
