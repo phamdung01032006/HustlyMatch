@@ -27,15 +27,34 @@ Keyboard on Discover: ← skip · → interested · S save · U undo · D detail
 
 ```
 src/
-  data/mock.js          fictional competitions, people, teams, skill graph
-  engine/matching.js    hard filter → normalise → weighted score → explain → rank
-  state/                store (reducer + localStorage), match actions, hash router
+  data/mock.js          fictional competitions, people, teams (single source for the seed data)
+  engine/matching.js    hard filter → skills to capabilities → two-way score → explain → rank
+  state/                store (reducer + localStorage), server mode (remote.js), match actions, hash router
   components/           UI kit (ui.jsx) and MatchCard
   screens/              Competition, Preferences, Analyzing, Discover, MyMatches, Connection, Kit, modals
   styles/               tokens.css (design tokens) and app.css
 docs/HANDOFF.md         creative direction, design system, coverage checklist, assumptions, limitations
 docs/MATCHING.md        proposed unsupervised matching algorithm for the backend (formulas, embeddings, evaluation)
 docs/EMBEDDING_MODEL.md requirements, selection tests and comparison results for the sentence embedding model
+docs/PROGRESS.md        backend progress log and API list
 scripts/eval_embedding.py runs the embedding model selection tests
+scripts/build_skill_caps.py  offline: Qwen3 embeddings → backend/app/data/skill_caps.json
+scripts/export_seed.mjs  mock.js → backend/app/data/seed.json
+scripts/dump_engine.mjs  JS engine results → fixture for the JS ↔ Python parity test
+backend/                FastAPI + SQLite API (app/engine.py is the Python port of the engine)
 ```
+
+## Backend
+
+```
+cd backend
+python -m venv .venv
+.venv/Scripts/pip install -r requirements-dev.txt      # macOS/Linux: .venv/bin/pip
+.venv/Scripts/uvicorn app.main:app --reload --port 8000
+.venv/Scripts/python -m pytest -q                       # engine, parity and API tests
+```
+
+Build the frontend against it with `VITE_API_URL=http://localhost:8000 npm run build` (or `npm run dev`).
+Without `VITE_API_URL` the app runs entirely in the browser, which is what the GitHub Pages build does.
+After changing either engine, run `node scripts/dump_engine.mjs` and the tests again.
 # HustlyMatch

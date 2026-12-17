@@ -1,0 +1,75 @@
+# Tiến độ backend Hustly Match
+
+File này ghi lại việc gì đã xong, đang làm, còn lại, và các quyết định đã chốt. Cập nhật sau mỗi phần.
+Nhánh làm việc: `feature/backend`.
+
+## Quyết định đã chốt
+
+| Chủ đề | Quyết định |
+|---|---|
+| Thuật toán | Unsupervised: công thức có trọng số, điểm hai chiều (trung bình điều hoà), embedding cho kỹ năng. Xem `docs/MATCHING.md` |
+| Model embedding | `Qwen/Qwen3-Embedding-0.6B`, **chỉ chạy offline** để sinh `skill_caps.json`. Xem `docs/EMBEDDING_MODEL.md` |
+| Backend | Python FastAPI + SQLite. Không nạp model lúc chạy |
+| Nguồn dữ liệu | `src/data/mock.js` là nguồn duy nhất. `scripts/export_seed.mjs` xuất ra `backend/app/data/seed.json` |
+| Engine | Hai bản cùng thuật toán: JS (`src/engine/matching.js`) cho chế độ offline trong trình duyệt, Python (`backend/app/engine.py`) cho API. Có test so sánh để đảm bảo hai bên cho kết quả giống hệt |
+| Frontend | Hai chế độ. Có `VITE_API_URL` thì gọi backend. Không có thì chạy engine trong trình duyệt và lưu `localStorage` như cũ |
+| Deploy tạm | GitHub Pages chỉ chạy trang tĩnh, nên bản trên github.io dùng chế độ trình duyệt. Backend cần host riêng (Render…) |
+
+## Việc cần làm
+
+| # | Phần | Trạng thái |
+|---|---|---|
+| 0 | Nhánh `feature/backend`, `.gitignore`, bỏ `node_modules/` và `dist/` khỏi git | ✅ Xong |
+| 1 | `scripts/export_seed.mjs` → `backend/app/data/seed.json` | ✅ Xong |
+| 2 | `mock.js`: thay `SKILL_GRAPH` viết tay bằng `LITERAL_TAGS` (tag cố định của Hustlyspace) và `SOFT_SKILLS` (danh sách loại trừ) | ✅ Xong |
+| 3 | `scripts/build_skill_caps.py`: Qwen3 → `skill_caps.json`, tự chỉnh `τ_low`/`τ_high` | ✅ Xong |
+| 4 | Engine JS theo thuật toán mới | ✅ Xong |
+| 5 | Engine Python (port) và test so sánh JS ↔ Python | ✅ Xong |
+| 6 | Test thuật toán: bộ test vàng, test tính chất (`MATCHING.md` §6) | ✅ Xong (344 test) |
+| 7 | Database SQLite, business logic (mutual match, vào đội, chuyển trạng thái) | ✅ Xong |
+| 8 | API FastAPI và test API | ✅ Xong (20 test API, tổng 364) |
+| 9 | Frontend: chế độ gọi API (`VITE_API_URL`) | ⏳ |
+| 10 | Build, chạy thử toàn bộ | ⏳ |
+| 11 | Deploy GitHub Pages (nhánh `gh-pages`) | ⏳ |
+
+## Nhật ký
+
+- **18/12** — Tạo nhánh `feature/backend`. Thêm `.gitignore` và bỏ `node_modules/`, `dist/`, `dist-single/` khỏi git (file trên máy vẫn còn).
+- **18/12** — `mock.js` bỏ `SKILL_GRAPH`. Tag cố định của Hustlyspace giữ trọng số viết tay (ví dụ tag "Research" chỉ 0.4 vì quá chung chung), kỹ năng tự do sẽ lấy từ `skill_caps.json`.
+- **18/12** — Xuất `seed.json` (32 người, 10 đội).
+- **18/12** — `skill_caps.json`: lần chạy đầu dùng ngưỡng cosine tuyệt đối thì hỏng. Cosine của Qwen3 dồn trong khoảng 0.67–0.85, tên công cụ ngắn ("SQL", "Python") ra `{}`. Đổi sang **z-score trong từng dòng kỹ năng** (so mỗi năng lực với trung bình của chính kỹ năng đó). Chỉnh ngưỡng trên 53 kỹ năng có nhãn: τ_low = 0.954 (95% năng lực sai nằm dưới), τ_high = 2.242 (trung vị năng lực đúng). Kết quả 45/53 kỹ năng đạt trọng số ≥ 0.6 ở năng lực đúng, chỉ 1/466 năng lực sai lọt ≥ 0.6. Ba lỗi rõ của model sửa tay, ghi lý do trong `_meta.overrides`: React (model gán finance), Prototyping, Excel modeling.
+- **18/12** — Engine JS chạy với `skill_caps.json`. Xếp hạng demo: Linh → Phoenix 90, NextWave 87, Signal 78 … Mekong 54. Quân → Minh Anh 89, Linh 87, Tuấn Kiệt 72 … Khánh Vy 38. Thứ tự vàng trong `MATCHING.md` vẫn đúng.
+- **18/12** — `backend/app/engine.py` port từ JS. `scripts/dump_engine.mjs` xuất kết quả JS cho 7 kịch bản (mặc định, AI tắt, bỏ qua sở thích, sở thích tự chọn, đã vào đội…), `tests/test_parity.py` so từng trường: khớp hoàn toàn. Thêm `tests/test_engine.py` (bộ test vàng và test tính chất). Tổng 344 test qua.
+- **18/12** — Backend: `app/db.py` (SQLite, mọi bảng có cột `session`, mỗi trình duyệt một sandbox), `app/service.py` (logic nghiệp vụ), `app/main.py` (FastAPI). Server quyết định: còn chỗ không, có match hai chiều không (Phoenix/Signal thích Linh và Minh Anh thích Next Wave là dữ liệu giả lập; Linh ↔ Quân là thật), Byte Brigade hết chỗ đúng lúc bấm, chuyển trạng thái hợp lệ, vào đội trong một transaction (`BEGIN IMMEDIATE`). Ràng buộc `UNIQUE (session, user_id, team_id)` để bấm hai lần không ra hai match. `tests/test_api.py` chạy hết các luồng demo, kể cả hai người tranh chỗ cuối cùng cùng lúc.
+- **18/12** — Sửa câu mở lời cũ "I'm aiming to aim for a prize" thành "I want to aim for a prize" ở cả hai engine.
+
+## API
+
+Mọi request `/api/*` (trừ `/api/health`) gửi kèm `X-Demo-Session` (id ngẫu nhiên trình duyệt tự tạo) và `X-User-Id` (`u-linh` hoặc `u-quan`). Các lệnh ghi trả về `state` mới, cùng định dạng với state của frontend.
+
+| Method | Đường dẫn | Việc |
+|---|---|---|
+| GET | `/api/health` | Kiểm tra server, model đã dùng |
+| GET | `/api/state` | Toàn bộ trạng thái của phiên |
+| GET | `/api/recommendations` | Lọc cứng, chấm điểm, xếp hạng cho persona hiện tại |
+| GET | `/api/score?user_id&team_id&perspective` | Điểm và giải thích cho một cặp |
+| GET | `/api/teams/{id}/gap?add=` | Team Gap (năng lực đội còn thiếu) |
+| GET | `/api/competitions` | Danh sách cuộc thi |
+| POST | `/api/notes/parse` | Đọc ghi chú tự do ra vai trò, mục tiêu, số giờ |
+| PUT | `/api/me/preferences` | Lưu sở thích hoặc bỏ qua |
+| POST | `/api/decisions` | `interested` hoặc `skipped`; trả `matched`, `pending` hoặc `unavailable` |
+| POST | `/api/decisions/undo` | Hoàn tác lần bỏ qua gần nhất |
+| POST | `/api/decisions/{id}/withdraw` | Rút lại quan tâm |
+| POST | `/api/saved/{id}` | Lưu hoặc bỏ lưu |
+| PATCH | `/api/matches/{id}` | Đổi trạng thái (`connecting`, `invited`, `closed`), checklist, chia sẻ Facebook |
+| POST | `/api/matches/{id}/join` | Vào đội (kiểm tra lại chỗ trống trong transaction) |
+| POST | `/api/matches/{id}/icebreaker` | Câu mở lời |
+| PUT | `/api/feedback/{id}` | Đánh giá gợi ý (up/down) |
+| POST | `/api/demo/reset` | Đặt lại phiên demo |
+| PUT | `/api/demo/ai-outage` | Giả lập AI hỏng, chuyển sang luật từ khoá |
+
+Chạy: `cd backend && python -m venv .venv && .venv/Scripts/pip install -r requirements-dev.txt && .venv/Scripts/uvicorn app.main:app --reload`. Test: `.venv/Scripts/python -m pytest -q`.
+
+## Lưu ý
+
+- **GitHub Pages:** tài khoản `Kazuto4869` có quyền push nhưng không có quyền admin trên `phamdung01032006/HustlyMatch`. Sau khi đẩy nhánh `gh-pages`, chủ repo phải vào Settings → Pages → chọn nhánh `gh-pages` một lần.

@@ -7,7 +7,7 @@ import { navigate, useStore } from '../state/store.jsx'
 import { Label, SimTag } from '../components/ui.jsx'
 
 export default function Analyzing() {
-  const { state, dispatch, world } = useStore()
+  const { state, dispatch, world, call, remote } = useStore()
   const persona = state.persona
   const isLeader = persona === 'u-quan'
   const [step, setStep] = useState(0)
@@ -25,8 +25,10 @@ export default function Analyzing() {
     if (done.current) return
     done.current = true
     const decided = state.decisions[persona]
-    const ids = rec.ranked.map((r) => profileIdOf(persona, r)).filter((id) => !decided[id])
-    dispatch({ type: 'queue', ids })
+    const queue = (ranked) => dispatch({ type: 'queue', ids: ranked.map((r) => profileIdOf(persona, r)).filter((id) => !decided[id]) })
+    queue(rec.ranked)
+    // Server mode: the ranking comes from the API (same algorithm as the local engine).
+    if (remote) call('/api/recommendations').then((r) => queue(r.ranked)).catch(() => {})
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const reasons = rec.excluded.reduce((a, e) => ({ ...a, [e.text]: (a[e.text] || 0) + 1 }), {})
@@ -56,7 +58,9 @@ export default function Analyzing() {
       <div className="analyze__panel">
         <div className="analyze__head">
           <Label>AI matching · {COMPETITIONS.bic26.short}</Label>
-          <SimTag title="Runs locally in your browser on mock data; the semantic step uses a skill graph in place of an LLM">Local prototype engine</SimTag>
+          {remote
+            ? <SimTag title="Ranked by the Hustly Match API (formula scoring + skill embeddings computed offline with Qwen3-Embedding)">Matching server · mock data</SimTag>
+            : <SimTag title="Runs in your browser on mock data; skill meanings come from embeddings computed offline with Qwen3-Embedding">Local prototype engine</SimTag>}
         </div>
         <h1 className="analyze__title">{isLeader ? 'Finding your missing piece…' : 'Finding teams that need you…'}</h1>
         <ol className="analyze__steps">

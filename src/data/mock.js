@@ -20,34 +20,14 @@ export const CAPS = {
 }
 
 /**
- * Skill graph: a raw profile skill → capabilities it is evidence for (weight 0–1).
- * This stands in for the LLM's semantic understanding (e.g. "SPSS" + "Survey design"
- * → market research). Weight < 0.6 = weak evidence (shown as "Unknown" in Team Gap).
- * Soft skills map to nothing: the engine never invents skills without evidence (BR10).
+ * Free-text skills ("SPSS", "Figma") are mapped to capabilities offline by a sentence
+ * embedding model: see scripts/build_skill_caps.py → backend/app/data/skill_caps.json.
+ *
+ * Hustlyspace's fixed tag vocabulary (profile skillsets / "Looking for") keeps hand-set
+ * weights: a bare category tag is weaker evidence than a named skill. Weight < 0.6 =
+ * weak evidence (shown as "Unknown" in Team Gap).
  */
-export const SKILL_GRAPH = {
-  Python: [['data', 1], ['tech', 0.8]],
-  SQL: [['data', 1]],
-  SPSS: [['data', 1], ['research', 0.8]],
-  'Survey design': [['research', 1]],
-  'Power BI': [['data', 1]],
-  'Customer behavior analysis': [['marketing', 0.8], ['research', 0.5]],
-  'Machine learning': [['data', 0.9], ['tech', 0.8]],
-  React: [['tech', 1]],
-  'Node.js': [['tech', 1]],
-  Figma: [['design', 1]],
-  'User interviews': [['research', 0.8], ['design', 0.6]],
-  Prototyping: [['design', 0.9], ['product', 0.5]],
-  Copywriting: [['content', 1], ['marketing', 0.6]],
-  'Social media ads': [['marketing', 1]],
-  'Video editing': [['content', 1]],
-  'Pitch decks': [['pitch', 1]],
-  'Public speaking': [['pitch', 0.9]],
-  'Business model canvas': [['strategy', 1]],
-  'Financial modeling': [['finance', 1]],
-  'Excel modeling': [['finance', 0.8], ['data', 0.3]],
-  'Agile / Scrum': [['product', 1]],
-  // Literal tags (as on today's Hustlyspace profiles / "Looking for")
+export const LITERAL_TAGS = {
   'Market research': [['research', 1]],
   'Data analysis': [['data', 1]],
   Marketing: [['marketing', 1]],
@@ -57,8 +37,19 @@ export const SKILL_GRAPH = {
   Technology: [['tech', 0.7]],
   Research: [['research', 0.4]],
   Presentation: [['pitch', 0.7]],
-  Teamwork: [],
 }
+
+/**
+ * Soft skills map to no capability (BR10: no skill is inferred without evidence).
+ * A fixed list, because no embedding model separated them reliably (docs/EMBEDDING_MODEL.md §8).
+ * Matched after lower-casing and removing Vietnamese diacritics.
+ */
+export const SOFT_SKILLS = [
+  'Teamwork', 'Làm việc nhóm', 'Leadership', 'Lãnh đạo', 'Communication', 'Giao tiếp',
+  'Chăm chỉ', 'Hard-working', 'Time management', 'Quản lý thời gian', 'Problem solving',
+  'Giải quyết vấn đề', 'Critical thinking', 'Tư duy phản biện', 'Chịu được áp lực',
+  'Adaptability', 'Creativity', 'Sáng tạo', 'Teamwork skills', 'Kỹ năng mềm',
+]
 
 /** Naive keyword rules — the fallback when AI is unavailable (NFR08). */
 export const KEYWORDS = {

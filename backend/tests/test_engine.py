@@ -1,0 +1,133 @@
+"""Algorithm tests from docs/MATCHING.md §6: golden cases and properties."""
+import copy
+
+import pytest
+
+from app import engine as E
+
+W = E.build_world({})
+
+
+def ranked_ids(persona, world=W):
+    rec = E.recommend(persona, world)
+    return [r[rec["profileKey"]] for r in rec["ranked"]]
+
+
+# --- 6.1 Golden cases -----------------------------------------------------------------------
+def test_skill_to_capability():
+    caps = lambda s: dict(E.skill_pairs(s))  # noqa: E731
+    assert caps("SPSS").get("data", 0) >= 0.6
+    assert caps("SQL").get("data", 0) >= 0.6
+    assert caps("Figma").get("design", 0) >= 0.6
+    assert caps("Figma").get("finance", 0) < 0.3
+    assert caps("Survey design").get("research", 0) >= 0.6
+    for soft in ["Teamwork", "Làm việc nhóm", "lam viec nhom", "Leadership"]:
+        assert caps(soft) == {}, soft
+
+
+def test_unaccented_resolves_to_accented():
+    assert dict(E.skill_pairs("phan tich du lieu")) == dict(E.skill_pairs("Phân tích dữ liệu"))
+
+
+def test_unknown_skill_invents_nothing():
+    assert E.skill_pairs("Cooking") == []  # BR10
+
+
+def test_golden_order_student():
+    order = ranked_ids("u-linh")
+    assert order.index("t-phoenix") < order.index("t-mekong")
+    assert order.index("t-nextwave") < order.index("t-mekong")
+
+
+def test_golden_order_leader():
+    order = ranked_ids("u-quan")
+    assert order.index("u-minhanh") < order.index("u-khanhvy")
+    assert "u-linh" in order[:2]
+
+
+# --- 6.2 Properties ---------------------------------------------------------------------------
+PAIRS = [(uid, tid) for uid in E.BIC_POOL for tid, t in E.TEAMS.items() if t["competition"] == "bic26"]
+SKILL_FOR = {}  # capability -> a vocabulary skill that is clear evidence for it
+for s, row in E.SKILL_CAPS["skills"].items():
+    for c, w in row.items():
+        if w >= 1 and c not in SKILL_FOR:
+            SKILL_FOR[c] = s
+
+
+def with_skill(world, uid, skill):
+    w = copy.deepcopy(world)
+    w["people"][uid]["skills"] = [*w["people"][uid].get("skills", []), skill]
+    return w
+
+
+@pytest.mark.parametrize("uid,tid", PAIRS)
+def test_adding_a_missing_needed_skill_never_lowers_the_score(uid, tid):
+    base = E.score_pair(uid, tid, W, "team")
+    team = W["teams"][tid]
+    tc = E.team_caps(team, W)
+    for c in E.need_weights(team, W, tc):
+        if tc.get(c, {}).get("w", 0) < 0.6 and c in SKILL_FOR:
+            after = E.score_pair(uid, tid, with_skill(W, uid, SKILL_FOR[c]), "team")
+            assert after["score"] >= base["score"], (uid, tid, c)
+
+
+@pytest.mark.parametrize("uid,tid", PAIRS)
+def test_school_name_major_do_not_change_the_score(uid, tid):  # BR09
+    w = copy.deepcopy(W)
+    w["people"][uid].update({"school": "Other University", "major": "Other", "name": "Nguyễn Văn Khác"})
+    assert E.score_pair(uid, tid, w, "user")["score"] == E.score_pair(uid, tid, W, "user")["score"]
+
+
+def test_unknown_goal_is_flagged_not_zeroed():  # BR11
+    w = copy.deepcopy(W)
+    w["people"]["u-linh"]["goal"] = None
+    r = E.score_pair("u-linh", "t-phoenix", w, "user")
+    goal = next(c for c in r["criteria"] if c["key"] == "goal")
+    assert goal["value"] is None and "Competition goal" in r["missing"]
+    assert r["score"] > 50
+
+
+@pytest.mark.parametrize("uid,tid", PAIRS)
+def test_score_is_between_the_two_directions(uid, tid):
+    r = E.score_pair(uid, tid, W, "user")
+    a, b = r["fit"]["a"], r["fit"]["b"]
+    if a is not None:
+        assert min(a, b) * 100 - 0.6 <= r["score"] <= max(a, b) * 100 + 0.6
+
+
+def test_hard_filter():  # BR01-BR04
+    rec = E.recommend("u-linh", W)
+    ids = {r["teamId"] for r in rec["ranked"]}
+    excluded = {x["id"]: x["code"] for x in rec["excluded"]}
+    assert "t-pixel" not in ids and excluded["t-pixel"] == "BR01"
+    assert "t-northstar" not in ids and excluded["t-northstar"] == "BR02"
+    assert "t-paper" not in ids and excluded["t-paper"] == "BR02"
+    cand = E.recommend("u-quan", W)
+    cids = {r["userId"] for r in cand["ranked"]}
+    assert not cids & set(W["teams"]["t-nextwave"]["members"])  # BR04
+    assert "u-lanchi" not in cids  # BR03, not eligible
+
+
+def test_student_already_in_a_team_gets_nothing():
+    w = E.build_world({"members": {"t-phoenix": ["u-thutrang", "u-thanhhang", "u-linh"]}})
+    rec = E.recommend("u-linh", w)
+    assert rec["ranked"] == [] and rec["blockedBy"] == "t-phoenix"
+
+
+def test_rule_based_fallback_still_ranks():  # NFR08
+    w = E.build_world({"aiDown": True})
+    rec = E.recommend("u-linh", w)
+    assert rec["ranked"] and all(r["fallback"] for r in rec["ranked"])
+
+
+def test_team_gap_next_wave():
+    gap = E.team_gap("t-nextwave", W)
+    status = {r["cap"]: r["status"] for r in gap["rows"]}
+    assert status["tech"] == "missing" and status["data"] != "covered"
+    after = {r["cap"]: r["status"] for r in E.team_gap("t-nextwave", W, "u-linh")["rows"]}
+    assert after["data"] == "covered"
+
+
+def test_parse_note_vietnamese():
+    out = E.parse_note("Mình muốn tìm đội nghiêm túc, có thể dành khoảng 8 tiếng mỗi tuần.")
+    assert out["goal"] == "prize" and out["time"] == "6-10"

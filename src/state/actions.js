@@ -10,7 +10,7 @@ export function nameOf(persona, id) {
 }
 
 export function useMatchActions() {
-  const { state, dispatch, world } = useStore()
+  const { state, dispatch, world, call, remote } = useStore()
   const { open, toast } = useUI()
   const persona = state.persona
 
@@ -27,7 +27,17 @@ export function useMatchActions() {
     return { ok: true }
   }, [persona, world])
 
-  const interested = useCallback((id) => {
+  const interested = useCallback(async (id) => {
+    if (remote) {
+      // The server checks availability and reciprocal interest (AD04) and creates the match.
+      let r
+      try { r = await call('/api/decisions', { method: 'POST', body: { profileId: id, decision: 'interested' } }) } catch { return 'error' }
+      dispatch({ type: 'decide', id, decision: r.result === 'unavailable' ? 'unavailable' : 'interested', local: true })
+      if (r.result === 'unavailable') { open({ type: 'unavailable', id, reason: r.reason || undefined }); return 'unavailable' }
+      if (r.result === 'matched') { setTimeout(() => open({ type: 'match', matchId: r.matchId, simulated: r.simulated }), 260); return 'matched' }
+      toast(`Interest sent to ${nameOf(persona, id)}. You'll match if they're interested too.`, { tone: 'info' })
+      return 'pending'
+    }
     // Demo scenario: Byte Brigade's last slot is taken a moment before you act.
     if (persona === 'u-linh' && TEAMS[id]?.fillsOnInterest && state.recruiting[id] === undefined) {
       dispatch({ type: 'decide', id, decision: 'unavailable', teamId: id })
@@ -49,7 +59,7 @@ export function useMatchActions() {
     }
     toast(`Interest sent to ${nameOf(persona, id)}. You'll match if they're interested too.`, { tone: 'info' })
     return 'pending'
-  }, [persona, state, dispatch, open, toast, stillAvailable])
+  }, [persona, state, dispatch, open, toast, stillAvailable, remote, call])
 
   const skip = useCallback((id) => {
     dispatch({ type: 'decide', id, decision: 'skipped' })

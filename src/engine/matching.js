@@ -4,11 +4,16 @@
 //   hard filter (business rules)  →  normalise skills into capabilities
 //   →  weighted score (40/20/20/15/5)  →  grounded explanation  →  rank
 //
-// PROTOTYPE NOTE: the "semantic" step is a hand-built skill graph (data/mock.js)
-// standing in for an LLM. Everything else — filters, weights, unknown handling,
-// explanations — is the real logic and runs live in the browser on mock data.
+// The "semantic" step reads backend/app/data/skill_caps.json, built offline with the
+// Qwen3-Embedding-0.6B sentence embedding model (scripts/build_skill_caps.py). Scores are
+// two-way: b = candidate fits team, a = team fits candidate, final = harmonic mean.
+// See docs/MATCHING.md. Runs in the browser (offline mode) and, as a Python port, in the API.
 // ---------------------------------------------------------------------------
-import { CAPS, SKILL_GRAPH, KEYWORDS, ROLES, CAP_TO_ROLE, GOALS, TIMES, COMPETITIONS, PEOPLE, TEAMS, BIC_POOL } from '../data/mock.js'
+import { CAPS, LITERAL_TAGS, SOFT_SKILLS, KEYWORDS, ROLES, CAP_TO_ROLE, GOALS, TIMES, COMPETITIONS, PEOPLE, TEAMS, BIC_POOL } from '../data/mock.js'
+import SKILL_CAPS from '../../backend/app/data/skill_caps.json' with { type: 'json' }
+
+// Same algorithm as backend/app/engine.py. backend/tests/test_parity.py checks that both
+// produce identical results, so change them together.
 
 export const WEIGHTS = [
   { key: 'skill', label: 'Skill complement', weight: 0.4 },
@@ -22,6 +27,13 @@ const NICK = { 'u-minhanh': 'Minh Anh', 'u-ducanh': 'Đức Anh', 'u-hamy': 'Hà
 export const given = (person) => NICK[person.id] || person.name.split(' ').slice(-1)[0]
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v))
+/** Weighted mean over criteria whose value is known (BR11: unknowns don't count). null if none known. */
+function weightedKnown(criteria) {
+  let num = 0
+  let den = 0
+  for (const c of criteria) if (c.value !== null) { num += c.value * c.weight; den += c.weight }
+  return den ? num / den : null
+}
 const uniq = (arr) => [...new Set(arr)]
 const capLabel = (c) => (c === 'design' ? CAPS[c].label : CAPS[c].label.toLowerCase())
 export const listCaps = (caps) => {
@@ -57,14 +69,63 @@ export function buildWorld(state) {
   return { teams, people, teamOf, semantic: !state.aiDown }
 }
 
-// --- Capability extraction ---------------------------------------------------
+// --- Capability extraction (docs/MATCHING.md §3) -------------------------------
 const keywordCaps = (skill) => Object.entries(KEYWORDS).filter(([, kws]) => kws.some((k) => skill.toLowerCase().includes(k))).map(([c]) => c)
+const round3 = (x) => Math.round(x * 1000) / 1000
+
+/** Lower-case and strip Vietnamese diacritics (đ → d). Must match engine.py fold(). */
+export const fold = (s) => s.toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/\p{M}/gu, '').trim()
+
+const SOFT = new Set(SOFT_SKILLS.map(fold))
+const LITERAL = new Map(Object.entries(LITERAL_TAGS).map(([k, v]) => [fold(k), v]))
+const VOCAB = new Map(Object.keys(SKILL_CAPS.skills).map((k) => [fold(k), k]))
+
+// Character-trigram profile of a folded string, for spelling-level nearest match.
+const grams = (f) => {
+  const s = ` ${f} `
+  const m = new Map()
+  for (let i = 0; i + 3 <= s.length; i++) m.set(s.slice(i, i + 3), (m.get(s.slice(i, i + 3)) || 0) + 1)
+  return m
+}
+const VOCAB_GRAMS = [...VOCAB.keys()].map((f) => [f, grams(f)])
+function trigramCos(a, b) {
+  let dot = 0
+  for (const [g, n] of a) dot += n * (b.get(g) || 0)
+  let na = 0
+  for (const n of a.values()) na += n * n
+  let nb = 0
+  for (const n of b.values()) nb += n * n
+  return dot / Math.sqrt(na * nb)
+}
+
+/**
+ * One raw skill → [[cap, weight], ...] (§3.3 order):
+ * soft skill → none · Hustlyspace tag → hand weights · embedding table (exact, then unaccented)
+ * → nearest spelling (trigram cosine ≥ 0.5, weight scaled by it) → keyword rules → none.
+ */
+export function skillPairs(skill, semantic = true) {
+  if (!semantic) return keywordCaps(skill).map((c) => [c, 1])
+  const f = fold(skill)
+  if (!f || SOFT.has(f)) return []
+  if (LITERAL.has(f)) return LITERAL.get(f)
+  const known = SKILL_CAPS.skills[skill] ? skill : VOCAB.get(f)
+  if (known) return Object.entries(SKILL_CAPS.skills[known])
+  const g = grams(f)
+  let best = null
+  let bestSim = 0
+  for (const [vf, vg] of VOCAB_GRAMS) {
+    const sim = trigramCos(g, vg)
+    if (sim > bestSim) { bestSim = sim; best = vf }
+  }
+  if (best && bestSim >= 0.5) return Object.entries(SKILL_CAPS.skills[VOCAB.get(best)]).map(([c, w]) => [c, round3(w * bestSim)])
+  return keywordCaps(skill).map((c) => [c, 1])
+}
 
 /** skills → { cap: { w, skills[], literal } }. semantic=false → naive keyword rules only. */
 export function capsFrom(skills, semantic = true) {
   const out = {}
   for (const s of skills || []) {
-    const pairs = semantic ? SKILL_GRAPH[s] || [] : keywordCaps(s).map((c) => [c, 1])
+    const pairs = skillPairs(s, semantic)
     for (const [c, w] of pairs) {
       const cur = out[c] || { w: 0, skills: [], literal: false }
       cur.w = Math.max(cur.w, w)
@@ -97,6 +158,27 @@ export function needsOf(team, world) {
   const roleCaps = team.needRole ? ROLES[team.needRole].caps : []
   const tagCaps = Object.keys(capsFrom(team.lookingFor, world.semantic))
   return uniq([...roleCaps, ...tagCaps]).slice(0, 3)
+}
+
+/**
+ * Need weights n_c (MATCHING.md §4): recruited role 1.0, "Looking for" tags 0.8,
+ * competition focus capabilities the team doesn't cover yet 0.5. Keeps insertion order.
+ */
+export function needWeights(team, world, tc = teamCaps(team, world)) {
+  const n = {}
+  const add = (c, w) => { n[c] = Math.max(n[c] || 0, w) }
+  if (team.needRole) ROLES[team.needRole].caps.forEach((c) => add(c, 1))
+  Object.keys(capsFrom(team.lookingFor, world.semantic)).forEach((c) => add(c, 0.8))
+  for (const c of COMPETITIONS[team.competition]?.focusCaps || []) if (!(tc[c]?.w >= 0.6)) add(c, 0.5)
+  return n
+}
+
+/** Cosine between a role's capabilities (as a 0/1 vector) and the need weights. */
+function roleNeedCos(roleKey, n) {
+  const caps = ROLES[roleKey].caps
+  const dot = caps.reduce((a, c) => a + (n[c] || 0), 0)
+  const nn = Math.sqrt(Object.values(n).reduce((a, w) => a + w * w, 0))
+  return nn ? dot / (Math.sqrt(caps.length) * nn) : 0
 }
 
 // --- Hard filter (business rules) -------------------------------------------
@@ -159,13 +241,15 @@ export function scorePair(userId, teamId, world, perspective = 'user', opts = {}
   const needs = needsOf(team, world)
   const uc = capsFrom(user.skills, sem)
   const tc = teamCaps(team, world)
+  const n = needWeights(team, world, tc)
 
-  // 1 · Skill complement (40%)
+  // 1 · Skill complement (40%): only what the candidate adds on top of the team (§5.1)
   const coverage = needs.map((c) => ({ cap: c, w: uc[c]?.w || 0 }))
-  const needCov = needs.length ? coverage.reduce((a, b) => a + b.w, 0) / needs.length : 0.5
+  const nSum = Object.values(n).reduce((a, w) => a + w, 0)
+  const gain = nSum ? Object.entries(n).reduce((a, [c, w]) => a + w * Math.max(0, (uc[c]?.w || 0) - (tc[c]?.w || 0)), 0) / nSum : 0
   const userStrong = Object.entries(uc).filter(([, v]) => v.w >= 0.6).map(([c]) => c)
   const novelty = userStrong.length ? userStrong.filter((c) => !(tc[c]?.w >= 0.6)).length / userStrong.length : 0
-  const skill = clamp01(0.75 * needCov + 0.25 * novelty)
+  const skill = clamp01(0.75 * gain + 0.25 * novelty)
 
   // 2 · Role fit (20%)
   let role = null
@@ -187,15 +271,23 @@ export function scorePair(userId, teamId, world, perspective = 'user', opts = {}
   const expN = (user.competitions?.length || 0) + (user.projects?.length || 0)
   const exp = Math.min(0.95, 0.55 + 0.15 * expN)
 
+  // b = how well the candidate fits the team (the five PDF criteria, 40/20/20/15/5)
   const values = { skill, role, goal, time, exp }
-  let num = 0
-  let den = 0
-  const criteria = WEIGHTS.map((w) => {
-    const v = values[w.key]
-    if (v !== null) { num += v * w.weight; den += w.weight }
-    return { ...w, value: v }
-  })
-  const score = Math.round((num / den) * 100)
+  const criteria = WEIGHTS.map((w) => ({ ...w, value: values[w.key] }))
+  const b = weightedKnown(criteria)
+
+  // a = how well the team fits the candidate: role on offer, goal, hours (§5.2)
+  const roleUser = user.role ? roleNeedCos(user.role, n) : null
+  const criteriaA = [
+    { key: 'roleUser', label: 'Role on offer', weight: 0.35, value: roleUser },
+    { key: 'goal', label: 'Shared goal', weight: 0.35, value: goal },
+    { key: 'time', label: 'Weekly commitment', weight: 0.3, value: time },
+  ]
+  const a = weightedKnown(criteriaA)
+
+  // Harmonic mean: a pair that only fits one way scores low (reciprocal matching, BR06).
+  const final = a === null ? b : a + b > 0 ? (2 * a * b) / (a + b) : 0
+  const score = Math.round(final * 100)
   const unknowns = criteria.filter((c) => c.value === null).map((c) => c.key)
 
   // --- Evidence (BR10: only from skills actually on the profile) ---
@@ -242,6 +334,7 @@ export function scorePair(userId, teamId, world, perspective = 'user', opts = {}
     missing.push('Weekly time')
   } else if (time < 1) discuss.push({ kind: 'mismatch', text: `${isUser ? 'They expect' : 'You expect'} ${TIMES[team.time].label}/week; ${isUser ? 'you said' : `${given(user)} said`} ${TIMES[user.time].label}. Agree on workload early.` })
   if (role !== null && role < 1 && roleNote) discuss.push({ kind: 'mismatch', text: `${roleNote}. Clarify who does what.` })
+  else if (roleUser !== null && roleUser < 0.5) discuss.push({ kind: 'mismatch', text: isUser ? `${team.name} mostly needs ${listCaps(needs)}; the ${ROLES[user.role].label} role you want isn't its focus.` : `${given(user)} wants to work as ${ROLES[user.role].label}, which isn't what your team needs most.` })
   if (!team.meeting) {
     discuss.push({ kind: 'unknown', text: isUser ? `${team.name} hasn't specified its meeting schedule. Confirm it before joining.` : "You haven't set a meeting schedule — candidates will ask." })
     missing.push('Meeting schedule')
@@ -255,9 +348,9 @@ export function scorePair(userId, teamId, world, perspective = 'user', opts = {}
 
   const level = levelOf(score)
   return {
-    userId, teamId, score, level, criteria, unknowns, needs, matched, evidence, headline,
+    userId, teamId, score, level, criteria, criteriaA, fit: { a: a === null ? null : round3(a), b: round3(b) }, unknowns, needs, matched, evidence, headline,
     strengths: strengths.slice(0, 4), discuss: discuss.slice(0, 4), missing: uniq(missing),
-    limitedInfo: unknowns.length >= 2 || (!opts.ignoreSkip && opts.prefsSkipped),
+    limitedInfo: !!(unknowns.length >= 2 || (!opts.ignoreSkip && opts.prefsSkipped)),
     fallback: !sem,
   }
 }
@@ -306,7 +399,7 @@ export function teamGap(teamId, world, addUserId = null) {
   return { rows, missingCaps, piece, suggestedRole: piece ? CAP_TO_ROLE[piece] : null, strong, size: t.members.length, capacity: team.capacity }
 }
 
-// --- Natural-language preferences (simulated LLM extraction, FR03) -------------
+// --- Natural-language preferences (rule-based extraction, FR03) ----------------
 const RX = {
   prize: /(prize|win|top\s?\d|giải|vô địch|chiến thắng|nghiêm túc|serious|compete hard)/i,
   product: /(real product|startup|launch|sản phẩm thật|khởi nghiệp|keep (it )?running|ship)/i,
@@ -368,7 +461,7 @@ export function icebreaker(result, world, perspective, tone = 'friendly') {
     if (tone === 'friendly') {
       text = `Hi ${team.name}! I'm ${given(user)}, studying ${user.major} at ${user.school}. I saw you're looking for help with ${needs} — I've been working with ${skillText}${project ? ` (most recently on “${project.title}”)` : ''}. I'd love to hear more about your idea for ${comp.short} and how I could contribute. Would a quick call this week work?`
     } else {
-      text = `Hi ${team.name}, ${given(user)} here. I can cover ${needs} (${skillText})${user.goal ? `, I'm aiming to ${GOALS[user.goal].label.toLowerCase()}` : ''}${user.time ? ` and can give ${TIMES[user.time].label} a week` : ''}. Open to a 15-minute call to check fit?`
+      text = `Hi ${team.name}, ${given(user)} here. I can cover ${needs} (${skillText})${user.goal ? `, I want to ${GOALS[user.goal].label.toLowerCase()}` : ''}${user.time ? ` and can give ${TIMES[user.time].label} a week` : ''}. Open to a 15-minute call to check fit?`
     }
   } else {
     const leader = world.people[team.leader]

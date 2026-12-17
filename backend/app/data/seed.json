@@ -1,0 +1,1180 @@
+{
+  "CAPS": {
+    "strategy": {
+      "label": "Business strategy",
+      "short": "Strategy"
+    },
+    "marketing": {
+      "label": "Marketing",
+      "short": "Marketing"
+    },
+    "research": {
+      "label": "Market research",
+      "short": "Research"
+    },
+    "data": {
+      "label": "Data analysis",
+      "short": "Data"
+    },
+    "finance": {
+      "label": "Finance",
+      "short": "Finance"
+    },
+    "pitch": {
+      "label": "Pitching",
+      "short": "Pitching"
+    },
+    "tech": {
+      "label": "Technology",
+      "short": "Tech"
+    },
+    "design": {
+      "label": "UI/UX design",
+      "short": "Design"
+    },
+    "product": {
+      "label": "Product management",
+      "short": "Product"
+    },
+    "content": {
+      "label": "Content",
+      "short": "Content"
+    }
+  },
+  "LITERAL_TAGS": {
+    "Market research": [
+      [
+        "research",
+        1
+      ]
+    ],
+    "Data analysis": [
+      [
+        "data",
+        1
+      ]
+    ],
+    "Marketing": [
+      [
+        "marketing",
+        1
+      ]
+    ],
+    "Finance": [
+      [
+        "finance",
+        1
+      ]
+    ],
+    "Business": [
+      [
+        "strategy",
+        0.6
+      ]
+    ],
+    "Design": [
+      [
+        "design",
+        0.7
+      ]
+    ],
+    "Technology": [
+      [
+        "tech",
+        0.7
+      ]
+    ],
+    "Research": [
+      [
+        "research",
+        0.4
+      ]
+    ],
+    "Presentation": [
+      [
+        "pitch",
+        0.7
+      ]
+    ]
+  },
+  "SOFT_SKILLS": [
+    "Teamwork",
+    "Làm việc nhóm",
+    "Leadership",
+    "Lãnh đạo",
+    "Communication",
+    "Giao tiếp",
+    "Chăm chỉ",
+    "Hard-working",
+    "Time management",
+    "Quản lý thời gian",
+    "Problem solving",
+    "Giải quyết vấn đề",
+    "Critical thinking",
+    "Tư duy phản biện",
+    "Chịu được áp lực",
+    "Adaptability",
+    "Creativity",
+    "Sáng tạo",
+    "Teamwork skills",
+    "Kỹ năng mềm"
+  ],
+  "KEYWORDS": {
+    "data": [
+      "data"
+    ],
+    "research": [
+      "research"
+    ],
+    "marketing": [
+      "marketing"
+    ],
+    "tech": [
+      "technology",
+      "developer",
+      "code"
+    ],
+    "design": [
+      "design",
+      "ux"
+    ],
+    "finance": [
+      "finance",
+      "financial"
+    ],
+    "pitch": [
+      "pitch",
+      "presentation"
+    ],
+    "strategy": [
+      "business",
+      "strategy"
+    ],
+    "content": [
+      "content"
+    ],
+    "product": [
+      "product"
+    ]
+  },
+  "ROLES": {
+    "data-analyst": {
+      "label": "Data Analyst",
+      "caps": [
+        "data",
+        "research"
+      ]
+    },
+    "researcher": {
+      "label": "Researcher",
+      "caps": [
+        "research"
+      ]
+    },
+    "business": {
+      "label": "Business Strategist",
+      "caps": [
+        "strategy",
+        "finance"
+      ]
+    },
+    "marketing": {
+      "label": "Marketing",
+      "caps": [
+        "marketing",
+        "content"
+      ]
+    },
+    "developer": {
+      "label": "Developer",
+      "caps": [
+        "tech"
+      ]
+    },
+    "designer": {
+      "label": "UI/UX Designer",
+      "caps": [
+        "design"
+      ]
+    },
+    "finance": {
+      "label": "Finance",
+      "caps": [
+        "finance"
+      ]
+    },
+    "pitch": {
+      "label": "Pitch Lead",
+      "caps": [
+        "pitch"
+      ]
+    }
+  },
+  "CAP_TO_ROLE": {
+    "data": "data-analyst",
+    "research": "researcher",
+    "strategy": "business",
+    "marketing": "marketing",
+    "tech": "developer",
+    "design": "designer",
+    "finance": "finance",
+    "pitch": "pitch",
+    "content": "marketing",
+    "product": "business"
+  },
+  "GOALS": {
+    "learn": {
+      "label": "Learn & gain experience",
+      "short": "Learn"
+    },
+    "prize": {
+      "label": "Aim for a prize",
+      "short": "Aim for a prize"
+    },
+    "product": {
+      "label": "Build a real product",
+      "short": "Build a product"
+    }
+  },
+  "TIMES": {
+    "2-5": {
+      "label": "2–5h",
+      "idx": 0
+    },
+    "6-10": {
+      "label": "6–10h",
+      "idx": 1
+    },
+    "10+": {
+      "label": "10h+",
+      "idx": 2
+    }
+  },
+  "COMPETITIONS": {
+    "bic26": {
+      "id": "bic26",
+      "name": "Business Innovation Challenge 2026",
+      "short": "BIC 2026",
+      "organizer": "Fictional organiser · demo data",
+      "teamSize": [
+        3,
+        4
+      ],
+      "registration": "Registration open",
+      "deadline": "15 Jan 2027",
+      "prize": "120M VND prize pool",
+      "tagline": "Pitch a business idea that solves a real problem for Vietnamese consumers.",
+      "focusCaps": [
+        "strategy",
+        "marketing",
+        "research",
+        "data",
+        "finance",
+        "pitch",
+        "tech"
+      ],
+      "rounds": [
+        {
+          "date": "15 Jan 2027",
+          "title": "Team registration closes"
+        },
+        {
+          "date": "01 Feb 2027",
+          "title": "Round 1 — written proposal"
+        },
+        {
+          "date": "01 Mar 2027",
+          "title": "Round 2 — prototype & market validation"
+        },
+        {
+          "date": "20 Mar 2027",
+          "title": "Final pitch day"
+        }
+      ]
+    },
+    "uxs26": {
+      "id": "uxs26",
+      "name": "UX Design Sprint 2026",
+      "short": "UXS 2026"
+    }
+  },
+  "PEOPLE": {
+    "u-linh": {
+      "id": "u-linh",
+      "name": "Đặng Thùy Linh",
+      "initials": "TL",
+      "projects": [
+        {
+          "title": "Gen Z shopping behaviour in Hà Nội",
+          "kind": "Class project",
+          "note": "Survey of 214 students · SPSS analysis · Power BI dashboard"
+        }
+      ],
+      "competitions": [],
+      "eligible": true,
+      "school": "NEU",
+      "major": "Information Systems",
+      "year": "3rd year",
+      "location": "Hà Nội",
+      "accent": "sky",
+      "bio": "I like turning messy survey data into decisions. Looking for my first serious competition.",
+      "skills": [
+        "Python",
+        "SQL",
+        "SPSS",
+        "Survey design",
+        "Power BI"
+      ],
+      "role": "data-analyst",
+      "goal": "prize",
+      "time": "6-10",
+      "cv": true,
+      "facebook": "https://www.facebook.com/hustlymatch.demo.thuylinh"
+    },
+    "u-quan": {
+      "id": "u-quan",
+      "name": "Trần Minh Quân",
+      "initials": "MQ",
+      "projects": [],
+      "competitions": [
+        "Startup Pitch Day 2025 — finalist"
+      ],
+      "eligible": true,
+      "school": "NEU",
+      "major": "Business Administration",
+      "year": "4th year",
+      "location": "Hà Nội",
+      "accent": "sun",
+      "bio": "Started two student ventures. I care about shipping and pitching well.",
+      "skills": [
+        "Business model canvas",
+        "Pitch decks",
+        "Financial modeling"
+      ],
+      "cv": true,
+      "facebook": "https://www.facebook.com/hustlymatch.demo.minhquan"
+    },
+    "u-hamy": {
+      "id": "u-hamy",
+      "name": "Lê Hà My",
+      "initials": "HM",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "NEU",
+      "major": "Marketing",
+      "accent": "blush",
+      "skills": [
+        "Social media ads",
+        "Copywriting",
+        "Customer behavior analysis"
+      ]
+    },
+    "u-ducanh": {
+      "id": "u-ducanh",
+      "name": "Phạm Đức Anh",
+      "initials": "ĐA",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "NEU",
+      "major": "Finance",
+      "accent": "lilac",
+      "skills": [
+        "Public speaking",
+        "Excel modeling",
+        "Research"
+      ]
+    },
+    "u-minhanh": {
+      "id": "u-minhanh",
+      "name": "Nguyễn Minh Anh",
+      "initials": "MA",
+      "projects": [
+        {
+          "title": "Churn prediction for a campus café chain",
+          "kind": "Side project",
+          "note": "Python · scikit-learn"
+        },
+        {
+          "title": "Survey analytics for student union",
+          "kind": "Volunteer",
+          "note": "SPSS · 600 responses"
+        }
+      ],
+      "competitions": [
+        "Data Hackathon 2025"
+      ],
+      "eligible": true,
+      "school": "HUST",
+      "major": "Data Science",
+      "year": "3rd year",
+      "location": "Hà Nội",
+      "accent": "sage",
+      "bio": "Data person who wants to see models used by real businesses, not just in notebooks.",
+      "skills": [
+        "Python",
+        "Machine learning",
+        "SPSS"
+      ],
+      "role": "data-analyst",
+      "goal": "prize",
+      "time": "6-10",
+      "cv": true,
+      "likesTeams": [
+        "t-nextwave"
+      ],
+      "facebook": "https://www.facebook.com/hustlymatch.demo.minhanh"
+    },
+    "u-giabao": {
+      "id": "u-giabao",
+      "name": "Võ Gia Bảo",
+      "initials": "GB",
+      "projects": [
+        {
+          "title": "Campus lost & found web app",
+          "kind": "Side project",
+          "note": "React · Node.js · 1.2k users"
+        }
+      ],
+      "competitions": [
+        "Code Camp 2025"
+      ],
+      "eligible": true,
+      "school": "HUST",
+      "major": "Software Engineering",
+      "year": "2nd year",
+      "location": "Hà Nội",
+      "accent": "lilac",
+      "bio": "Full-stack builder. Happiest when a prototype is live by Friday.",
+      "skills": [
+        "React",
+        "Node.js",
+        "Python"
+      ],
+      "role": "developer",
+      "goal": "product",
+      "time": "10+",
+      "cv": true,
+      "facebook": "https://www.facebook.com/hustlymatch.demo.giabao"
+    },
+    "u-phuongthao": {
+      "id": "u-phuongthao",
+      "name": "Bùi Phương Thảo",
+      "initials": "PT",
+      "projects": [
+        {
+          "title": "Redesign of a bus-ticket app",
+          "kind": "Class project",
+          "note": "8 user interviews · Figma prototype"
+        }
+      ],
+      "competitions": [],
+      "eligible": true,
+      "school": "UEH",
+      "major": "Digital Design",
+      "year": "2nd year",
+      "location": "TP. Hồ Chí Minh",
+      "accent": "blush",
+      "bio": "I interview users before I open Figma.",
+      "skills": [
+        "Figma",
+        "User interviews",
+        "Prototyping"
+      ],
+      "role": "designer",
+      "goal": "learn",
+      "time": "2-5",
+      "cv": true,
+      "facebook": "https://www.facebook.com/hustlymatch.demo.phuongthao"
+    },
+    "u-hoangnam": {
+      "id": "u-hoangnam",
+      "name": "Đỗ Hoàng Nam",
+      "initials": "HN",
+      "projects": [],
+      "competitions": [
+        "Finance Case 2025"
+      ],
+      "eligible": true,
+      "school": "FTU",
+      "major": "Banking & Finance",
+      "year": "3rd year",
+      "location": "Hà Nội",
+      "accent": "sun",
+      "bio": "Spreadsheets are my love language.",
+      "skills": [
+        "Financial modeling",
+        "Excel modeling"
+      ],
+      "role": "finance",
+      "goal": "prize",
+      "time": "6-10",
+      "cv": true
+    },
+    "u-khanhvy": {
+      "id": "u-khanhvy",
+      "name": "Hoàng Khánh Vy",
+      "initials": "KV",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "NEU",
+      "major": "Marketing",
+      "year": "2nd year",
+      "location": "Hà Nội",
+      "accent": "lilac",
+      "bio": "Short-form video and brand voice.",
+      "skills": [
+        "Copywriting",
+        "Video editing",
+        "Social media ads"
+      ],
+      "role": "marketing",
+      "goal": "learn",
+      "time": "6-10",
+      "cv": false,
+      "facebook": "https://www.facebook.com/hustlymatch.demo.khanhvy"
+    },
+    "u-tuankiet": {
+      "id": "u-tuankiet",
+      "name": "Lý Tuấn Kiệt",
+      "initials": "TK",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "NEU",
+      "major": "Statistics",
+      "year": "1st year",
+      "location": "Hà Nội",
+      "accent": "sky",
+      "bio": "",
+      "skills": [
+        "SQL",
+        "Power BI"
+      ],
+      "role": "data-analyst",
+      "goal": null,
+      "time": null,
+      "cv": false
+    },
+    "u-thutrang": {
+      "id": "u-thutrang",
+      "name": "Vũ Thu Trang",
+      "initials": "TT",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "FTU",
+      "major": "International Business",
+      "accent": "sage",
+      "skills": [
+        "Business model canvas",
+        "Pitch decks"
+      ],
+      "role": "business",
+      "goal": "prize",
+      "time": "6-10",
+      "facebook": "https://www.facebook.com/hustlymatch.demo.thutrang"
+    },
+    "u-thanhhang": {
+      "id": "u-thanhhang",
+      "name": "Ngô Thanh Hằng",
+      "initials": "TH",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "FTU",
+      "major": "Finance",
+      "accent": "blush",
+      "skills": [
+        "Financial modeling",
+        "Presentation"
+      ]
+    },
+    "u-lanchi": {
+      "id": "u-lanchi",
+      "name": "Đinh Lan Chi",
+      "initials": "LC",
+      "projects": [],
+      "competitions": [],
+      "eligible": false,
+      "school": "NEU",
+      "major": "Economics (alumna)",
+      "accent": "sun",
+      "skills": [
+        "Market research",
+        "SPSS"
+      ],
+      "role": "researcher",
+      "goal": "prize",
+      "time": "6-10"
+    },
+    "u-b1": {
+      "id": "u-b1",
+      "name": "Trịnh Hải Long",
+      "initials": "HL",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "HUST",
+      "major": "Computer Science",
+      "accent": "lilac",
+      "skills": [
+        "React",
+        "Node.js"
+      ],
+      "facebook": "https://www.facebook.com/hustlymatch.demo.hailong"
+    },
+    "u-b2": {
+      "id": "u-b2",
+      "name": "Mai Quốc Huy",
+      "initials": "QH",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "HUST",
+      "major": "Computer Science",
+      "accent": "sky",
+      "skills": [
+        "Machine learning",
+        "Python"
+      ]
+    },
+    "u-b3": {
+      "id": "u-b3",
+      "name": "Phan Ngọc Hân",
+      "initials": "NH",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "HUST",
+      "major": "Information Technology",
+      "accent": "sage",
+      "skills": [
+        "React",
+        "Figma"
+      ]
+    },
+    "u-m1": {
+      "id": "u-m1",
+      "name": "Cao Bảo Ngọc",
+      "initials": "BN",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "UEH",
+      "major": "Marketing",
+      "accent": "blush",
+      "skills": [
+        "Copywriting",
+        "Video editing"
+      ],
+      "facebook": "https://www.facebook.com/hustlymatch.demo.baongoc"
+    },
+    "u-m2": {
+      "id": "u-m2",
+      "name": "Lâm Quốc Việt",
+      "initials": "QV",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "UEH",
+      "major": "Business",
+      "accent": "sun",
+      "skills": [
+        "Social media ads"
+      ]
+    },
+    "u-o1": {
+      "id": "u-o1",
+      "name": "Hà Thanh Tùng",
+      "initials": "TT",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "HUST",
+      "major": "Software Engineering",
+      "accent": "sky",
+      "skills": [
+        "Agile / Scrum",
+        "React"
+      ]
+    },
+    "u-o2": {
+      "id": "u-o2",
+      "name": "Tô Minh Châu",
+      "initials": "MC",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "HUST",
+      "major": "Product Design",
+      "accent": "lilac",
+      "skills": [
+        "Prototyping",
+        "Figma"
+      ]
+    },
+    "u-l1": {
+      "id": "u-l1",
+      "name": "Kiều Anh Thư",
+      "initials": "AT",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "NEU",
+      "major": "Business",
+      "accent": "sage",
+      "skills": [
+        "Business"
+      ]
+    },
+    "u-l2": {
+      "id": "u-l2",
+      "name": "Đoàn Gia Hưng",
+      "initials": "GH",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "NEU",
+      "major": "Marketing",
+      "accent": "sun",
+      "skills": [
+        "Marketing"
+      ]
+    },
+    "u-l3": {
+      "id": "u-l3",
+      "name": "Lưu Bảo Trâm",
+      "initials": "BT",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "NEU",
+      "major": "Communication",
+      "accent": "blush",
+      "skills": [
+        "Presentation"
+      ]
+    },
+    "u-s1": {
+      "id": "u-s1",
+      "name": "Quách Tuệ Nhi",
+      "initials": "TN",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "UEH",
+      "major": "Marketing",
+      "accent": "lilac",
+      "skills": [
+        "Social media ads",
+        "Copywriting"
+      ],
+      "facebook": "https://www.facebook.com/hustlymatch.demo.tuenhi"
+    },
+    "u-s2": {
+      "id": "u-s2",
+      "name": "Huỳnh Đăng Khoa",
+      "initials": "ĐK",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "UEH",
+      "major": "Business",
+      "accent": "sky",
+      "skills": [
+        "Business model canvas"
+      ]
+    },
+    "u-n1": {
+      "id": "u-n1",
+      "name": "Tạ Hoài An",
+      "initials": "HA",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "NEU",
+      "accent": "sage",
+      "skills": [
+        "Data analysis"
+      ]
+    },
+    "u-n2": {
+      "id": "u-n2",
+      "name": "Ông Văn Lộc",
+      "initials": "VL",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "NEU",
+      "accent": "sun",
+      "skills": [
+        "Marketing"
+      ]
+    },
+    "u-n3": {
+      "id": "u-n3",
+      "name": "Lò Thị Hoa",
+      "initials": "TH",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "NEU",
+      "accent": "blush",
+      "skills": [
+        "Finance"
+      ]
+    },
+    "u-n4": {
+      "id": "u-n4",
+      "name": "Vi Đức Mạnh",
+      "initials": "ĐM",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "NEU",
+      "accent": "lilac",
+      "skills": [
+        "Pitch decks"
+      ]
+    },
+    "u-pl1": {
+      "id": "u-pl1",
+      "name": "Từ Khánh Duy",
+      "initials": "KD",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "NEU",
+      "accent": "sky",
+      "skills": [
+        "Marketing"
+      ]
+    },
+    "u-pp1": {
+      "id": "u-pp1",
+      "name": "Châu Ngọc Diệp",
+      "initials": "ND",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "UEH",
+      "accent": "sky",
+      "skills": [
+        "Figma"
+      ]
+    },
+    "u-pp2": {
+      "id": "u-pp2",
+      "name": "Mạc Thanh Bình",
+      "initials": "TB",
+      "projects": [],
+      "competitions": [],
+      "eligible": true,
+      "school": "UEH",
+      "accent": "sun",
+      "skills": [
+        "Prototyping"
+      ]
+    }
+  },
+  "TEAMS": {
+    "t-nextwave": {
+      "id": "t-nextwave",
+      "name": "The Next Wave",
+      "initials": "NW",
+      "competition": "bic26",
+      "school": "NEU",
+      "major": "Business",
+      "accent": "sun",
+      "leader": "u-quan",
+      "members": [
+        "u-quan",
+        "u-hamy",
+        "u-ducanh"
+      ],
+      "capacity": 4,
+      "recruiting": true,
+      "lookingFor": [
+        "Data analysis",
+        "Technology"
+      ],
+      "needRole": "data-analyst",
+      "goal": "prize",
+      "time": "6-10",
+      "meeting": null,
+      "bio": "Retail-tech idea: smarter restocking for neighbourhood convenience stores. Strong on business and marketing.",
+      "projects": [
+        "Startup Pitch Day 2025 — finalist (as a team of 2)"
+      ]
+    },
+    "t-phoenix": {
+      "id": "t-phoenix",
+      "name": "Team Phoenix",
+      "initials": "PX",
+      "competition": "bic26",
+      "school": "FTU",
+      "major": "International Business",
+      "accent": "blush",
+      "leader": "u-thutrang",
+      "members": [
+        "u-thutrang",
+        "u-thanhhang"
+      ],
+      "capacity": 4,
+      "recruiting": true,
+      "lookingFor": [
+        "Market research",
+        "Data analysis"
+      ],
+      "needRole": "researcher",
+      "goal": "prize",
+      "time": "6-10",
+      "meeting": "Tue & Sat evenings · online",
+      "bio": "Export platform for Vietnamese craft brands. We need someone who can prove the market with real numbers.",
+      "projects": [],
+      "likesUsers": [
+        "u-linh"
+      ]
+    },
+    "t-byte": {
+      "id": "t-byte",
+      "name": "Byte Brigade",
+      "initials": "BB",
+      "competition": "bic26",
+      "school": "HUST",
+      "major": "Computer Science",
+      "accent": "lilac",
+      "leader": "u-b1",
+      "members": [
+        "u-b1",
+        "u-b2",
+        "u-b3"
+      ],
+      "capacity": 4,
+      "recruiting": true,
+      "lookingFor": [
+        "Business",
+        "Marketing"
+      ],
+      "needRole": "business",
+      "goal": "product",
+      "time": "10+",
+      "meeting": "Daily · in person",
+      "bio": "AI receipt scanner for household budgeting. Built the tech, now need the business side.",
+      "projects": [
+        "Code Camp 2025 — 2nd place"
+      ],
+      "fillsOnInterest": true
+    },
+    "t-mekong": {
+      "id": "t-mekong",
+      "name": "Mekong Makers",
+      "initials": "MM",
+      "competition": "bic26",
+      "school": "UEH",
+      "major": "Marketing",
+      "accent": "sage",
+      "leader": "u-m1",
+      "members": [
+        "u-m1",
+        "u-m2"
+      ],
+      "capacity": 3,
+      "recruiting": true,
+      "lookingFor": [
+        "Design",
+        "Research"
+      ],
+      "needRole": "designer",
+      "goal": "learn",
+      "time": "2-5",
+      "meeting": "Sunday mornings",
+      "bio": "Storytelling-first brand for Mekong Delta fruit. Relaxed pace, first competition for all of us.",
+      "projects": []
+    },
+    "t-orbit": {
+      "id": "t-orbit",
+      "name": "Orbit Studio",
+      "initials": "OS",
+      "competition": "bic26",
+      "school": "HUST",
+      "major": "Software Engineering",
+      "accent": "sky",
+      "leader": "u-o1",
+      "members": [
+        "u-o1",
+        "u-o2"
+      ],
+      "capacity": 4,
+      "recruiting": true,
+      "lookingFor": [
+        "Data analysis",
+        "Finance"
+      ],
+      "needRole": "data-analyst",
+      "goal": "product",
+      "time": "10+",
+      "meeting": "Daily 15-min stand-up",
+      "bio": "Building a subscription tool for small gyms — we want to keep it running after the competition.",
+      "projects": [
+        "Live beta with 3 gyms"
+      ]
+    },
+    "t-lotus": {
+      "id": "t-lotus",
+      "name": "Lotus Labs",
+      "initials": "LL",
+      "competition": "bic26",
+      "school": "NEU",
+      "major": "Business",
+      "accent": "blush",
+      "leader": "u-l1",
+      "members": [
+        "u-l1",
+        "u-l2",
+        "u-l3"
+      ],
+      "capacity": 4,
+      "recruiting": true,
+      "lookingFor": [
+        "Research"
+      ],
+      "needRole": null,
+      "goal": "learn",
+      "time": null,
+      "meeting": null,
+      "bio": "Sustainable packaging idea for street-food vendors.",
+      "projects": []
+    },
+    "t-signal": {
+      "id": "t-signal",
+      "name": "Saigon Signal",
+      "initials": "SS",
+      "competition": "bic26",
+      "school": "UEH",
+      "major": "Marketing",
+      "accent": "lilac",
+      "leader": "u-s1",
+      "members": [
+        "u-s1",
+        "u-s2"
+      ],
+      "capacity": 4,
+      "recruiting": true,
+      "lookingFor": [
+        "Data analysis",
+        "Marketing"
+      ],
+      "needRole": "data-analyst",
+      "goal": "prize",
+      "time": "10+",
+      "meeting": "Thursday evenings",
+      "bio": "Social-listening dashboard for F&B brands. Ambitious and fast-moving.",
+      "projects": [],
+      "likesUsers": [
+        "u-linh"
+      ]
+    },
+    "t-northstar": {
+      "id": "t-northstar",
+      "name": "Northstar",
+      "initials": "NS",
+      "competition": "bic26",
+      "school": "NEU",
+      "accent": "sun",
+      "leader": "u-n1",
+      "members": [
+        "u-n1",
+        "u-n2",
+        "u-n3",
+        "u-n4"
+      ],
+      "capacity": 4,
+      "recruiting": true,
+      "lookingFor": [],
+      "goal": "prize",
+      "time": "6-10",
+      "meeting": null,
+      "bio": "",
+      "projects": []
+    },
+    "t-paper": {
+      "id": "t-paper",
+      "name": "Paper Planes",
+      "initials": "PP",
+      "competition": "bic26",
+      "school": "NEU",
+      "accent": "sky",
+      "leader": "u-pl1",
+      "members": [
+        "u-pl1"
+      ],
+      "capacity": 4,
+      "recruiting": false,
+      "lookingFor": [
+        "Marketing"
+      ],
+      "goal": "learn",
+      "time": "2-5",
+      "meeting": null,
+      "bio": "",
+      "projects": []
+    },
+    "t-pixel": {
+      "id": "t-pixel",
+      "name": "Pixel Pushers",
+      "initials": "PP",
+      "competition": "uxs26",
+      "school": "UEH",
+      "accent": "lilac",
+      "leader": "u-pp1",
+      "members": [
+        "u-pp1",
+        "u-pp2"
+      ],
+      "capacity": 3,
+      "recruiting": true,
+      "lookingFor": [
+        "Research"
+      ],
+      "goal": "learn",
+      "time": "2-5",
+      "meeting": null,
+      "bio": "",
+      "projects": []
+    }
+  },
+  "BIC_POOL": [
+    "u-linh",
+    "u-minhanh",
+    "u-giabao",
+    "u-phuongthao",
+    "u-hoangnam",
+    "u-khanhvy",
+    "u-tuankiet",
+    "u-thutrang",
+    "u-lanchi",
+    "u-hamy",
+    "u-ducanh",
+    "u-quan"
+  ],
+  "PERSONAS": {
+    "u-linh": {
+      "id": "u-linh",
+      "mode": "team",
+      "label": "Linh — student, no team yet",
+      "short": "Linh",
+      "blurb": "Data skills, first competition"
+    },
+    "u-quan": {
+      "id": "u-quan",
+      "mode": "members",
+      "label": "Quân — leader of The Next Wave",
+      "short": "Quân",
+      "blurb": "Team 3/4, recruiting"
+    }
+  }
+}

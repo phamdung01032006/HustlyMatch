@@ -1,0 +1,237 @@
+{
+ "_meta": {
+  "model": "Qwen/Qwen3-Embedding-0.6B",
+  "revision": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+  "prefix": "Instruct: Retrieve semantically similar text\nQuery: ",
+  "anchors": {
+   "strategy": "business strategy, competitive positioning and planning how a company makes money; chiến lược kinh doanh và định hướng doanh nghiệp",
+   "marketing": "marketing and advertising campaigns, reaching customers and growing a brand; tiếp thị, truyền thông và quảng bá thương hiệu",
+   "research": "market research: studying customers and markets through questionnaires and interviews; nghiên cứu thị trường và hành vi khách hàng",
+   "data": "data analytics and statistics: working with datasets, querying databases and building charts; phân tích số liệu và thống kê",
+   "finance": "finance and accounting: budgets, revenue forecasts and investment valuation; tài chính, kế toán, dự báo doanh thu",
+   "pitch": "presenting an idea convincingly on stage to judges and investors; trình bày ý tưởng thuyết phục trước ban giám khảo",
+   "tech": "software engineering: programming, building websites, apps and backend systems; kỹ thuật phần mềm, phát triển ứng dụng",
+   "design": "user interface and user experience design: visual layouts, wireframes and usability; thiết kế trải nghiệm người dùng và đồ họa",
+   "product": "product management: running sprints, prioritising a backlog and coordinating the team; quản lý sản phẩm và tiến độ dự án",
+   "content": "content creation: writing posts and scripts, producing videos; sáng tạo nội dung, viết bài và làm video"
+  },
+  "tau_low": 0.9538,
+  "tau_high": 2.2423,
+  "keep_min": 0.15,
+  "generated": "2026-12-18",
+  "overrides": {
+   "React": {
+    "weights": {
+     "tech": 1.0
+    },
+    "reason": "model mapped it to finance (0.85): a JavaScript UI library"
+   },
+   "Prototyping": {
+    "weights": {
+     "design": 0.9,
+     "product": 0.5
+    },
+    "reason": "model gave only tech 0.16: building clickable design prototypes"
+   },
+   "Excel modeling": {
+    "weights": {
+     "finance": 0.8,
+     "data": 0.3
+    },
+    "reason": "model read it as data analysis (0.96); on finance profiles it means financial models in Excel"
+   }
+  },
+  "scale": "z-score of cosine within each skill's row",
+  "calibration": {
+   "labelled": 53,
+   "correct_cap_weight_ge_0.6_before_overrides": 45,
+   "wrong_caps_weight_ge_0.6": 1,
+   "wrong_caps": 466
+  }
+ },
+ "skills": {
+  "Python": {
+   "tech": 0.791
+  },
+  "SQL": {
+   "data": 1.0
+  },
+  "SPSS": {
+   "data": 0.89
+  },
+  "Survey design": {
+   "research": 0.858,
+   "design": 0.193
+  },
+  "Power BI": {
+   "data": 1.0
+  },
+  "Business model canvas": {
+   "strategy": 0.984,
+   "finance": 0.321
+  },
+  "Pitch decks": {
+   "pitch": 1.0
+  },
+  "Financial modeling": {
+   "finance": 1.0
+  },
+  "Social media ads": {
+   "marketing": 1.0
+  },
+  "Copywriting": {
+   "content": 0.843,
+   "marketing": 0.171
+  },
+  "Customer behavior analysis": {
+   "research": 0.952
+  },
+  "Public speaking": {
+   "pitch": 1.0
+  },
+  "Excel modeling": {
+   "finance": 0.8,
+   "data": 0.3
+  },
+  "Machine learning": {
+   "tech": 0.62,
+   "data": 0.349
+  },
+  "React": {
+   "tech": 1.0
+  },
+  "Node.js": {
+   "tech": 1.0
+  },
+  "Figma": {
+   "design": 0.853
+  },
+  "User interviews": {
+   "research": 1.0
+  },
+  "Prototyping": {
+   "design": 0.9,
+   "product": 0.5
+  },
+  "Video editing": {
+   "content": 1.0
+  },
+  "Agile / Scrum": {
+   "product": 1.0
+  },
+  "Phân tích dữ liệu": {
+   "data": 1.0
+  },
+  "Thiết kế khảo sát": {
+   "research": 0.915,
+   "design": 0.344
+  },
+  "Thiết kế UI/UX": {
+   "design": 1.0
+  },
+  "Lập trình web": {
+   "tech": 1.0
+  },
+  "Chạy quảng cáo Facebook": {
+   "marketing": 1.0
+  },
+  "Thuyết trình": {
+   "pitch": 1.0
+  },
+  "Mô hình tài chính": {
+   "finance": 1.0,
+   "strategy": 0.213
+  },
+  "Excel": {
+   "data": 0.935,
+   "finance": 0.36
+  },
+  "Tableau": {
+   "data": 0.771
+  },
+  "Thống kê": {
+   "data": 1.0,
+   "finance": 0.195
+  },
+  "R programming": {
+   "data": 0.64,
+   "tech": 0.334
+  },
+  "Nghiên cứu thị trường": {
+   "research": 1.0
+  },
+  "Focus group": {
+   "pitch": 0.402,
+   "research": 0.379
+  },
+  "Customer insight": {
+   "research": 0.84
+  },
+  "UX research": {
+   "research": 0.969,
+   "design": 0.416
+  },
+  "Adobe Illustrator": {
+   "design": 0.499
+  },
+  "Canva": {
+   "content": 0.441
+  },
+  "Thiết kế đồ họa": {
+   "design": 1.0
+  },
+  "Flutter": {
+   "tech": 0.519
+  },
+  "Java": {
+   "tech": 1.0
+  },
+  "Backend": {
+   "tech": 1.0
+  },
+  "SEO": {
+   "marketing": 0.876
+  },
+  "Digital marketing": {
+   "marketing": 1.0
+  },
+  "Xây dựng thương hiệu": {
+   "marketing": 1.0
+  },
+  "Viết content": {
+   "content": 1.0
+  },
+  "TikTok": {
+   "content": 0.504,
+   "marketing": 0.344
+  },
+  "Kỹ năng trình bày": {
+   "pitch": 0.964
+  },
+  "Lập kế hoạch kinh doanh": {
+   "strategy": 0.851
+  },
+  "SWOT analysis": {
+   "finance": 0.242,
+   "research": 0.24,
+   "strategy": 0.219
+  },
+  "Kế toán": {
+   "finance": 1.0
+  },
+  "Định giá doanh nghiệp": {
+   "finance": 0.642,
+   "strategy": 0.596
+  },
+  "Quản lý dự án": {
+   "product": 1.0
+  },
+  "Jira": {
+   "product": 0.652,
+   "tech": 0.201
+  },
+  "Product roadmap": {
+   "product": 1.0
+  }
+ }
+}

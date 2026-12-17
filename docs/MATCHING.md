@@ -47,10 +47,13 @@ Mỗi kỹ năng thô `s` (ví dụ "SPSS") được gán một trọng số `w(
 - Đổi độ tương đồng thành trọng số:
 
   ```
-  w_emb(s, c) = clip((sim − τ_low) / (τ_high − τ_low), 0, 1)
+  z(s, c)     = (sim(s, c) − mean_c' sim(s, c')) / std_c' sim(s, c')
+  w_emb(s, c) = clip((z − τ_low) / (τ_high − τ_low), 0, 1)
   ```
 
-  `τ_low` và `τ_high` phụ thuộc phân bố cosine của model, và **chưa được chỉnh cho Qwen3**. Giá trị khởi đầu dự kiến khoảng 0.30 và 0.70.
+  Dùng **z-score trong từng dòng kỹ năng**, không dùng ngưỡng cosine tuyệt đối. Lý do: cosine của Qwen3 dồn trong khoảng 0.67–0.85, và tên công cụ ngắn ("SQL", "Python") có cosine thấp với mọi câu neo hơn cụm từ dài. Với ngưỡng tuyệt đối, chúng ra `{}`. So mỗi năng lực với mức trung bình của chính kỹ năng đó thì không bị lệch này.
+  Ngưỡng được chỉnh tự động trên 53 kỹ năng có nhãn trong `scripts/eval_embedding.py`: `τ_low = 0.954` (95% năng lực sai nằm dưới mức này), `τ_high = 2.242` (trung vị của năng lực đúng). Kết quả: 45/53 kỹ năng đạt trọng số ≥ 0.6 ở năng lực đúng, chỉ 1/466 năng lực sai lọt ≥ 0.6. Trọng số < 0.15 bị bỏ.
+- **Sửa tay:** ba lỗi rõ của model được ghi đè, kèm lý do trong `_meta.overrides` của `skill_caps.json`: React (model gán finance), Prototyping (chỉ ra tech 0.16), Excel modeling (model hiểu là phân tích dữ liệu, trong hồ sơ tài chính là mô hình tài chính).
 - **Tính offline:** embed toàn bộ từ vựng kỹ năng (vài trăm mục), rồi lưu `skill_caps.json`. Lúc chạy, server không cần nạp model.
 
 **Model:** `Qwen/Qwen3-Embedding-0.6B` (Apache-2.0, commit `97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3`). Tiền tố `Instruct: Retrieve semantically similar text\nQuery: ` dùng cho cả kỹ năng lẫn câu neo. Dự phòng là `Alibaba-NLP/gte-multilingual-base`.
@@ -226,9 +229,10 @@ Các trường theo PDF trang 58–59, cộng thêm phần frontend hiện đang
 
 ## 9. Việc cần làm
 
-1. Chốt bộ câu neo cho 10 năng lực và bộ từ vựng kỹ năng (mock và tag Hustlyspace).
-2. ~~Chọn model embedding~~ (xong: Qwen3-Embedding-0.6B). Còn lại: chỉnh `τ_low` và `τ_high` cho Qwen3, viết danh sách loại trừ kỹ năng mềm và bước khớp không dấu (§3.3).
-3. Viết script offline sinh `skill_caps.json` (gộp embedding, PPMI và literal).
-4. Port `matching.js` sang backend: thêm điểm hai chiều, gain theo phần thiếu và MMR, giữ nguyên hard filter và phần sinh giải thích.
-5. Viết test §6 và lưu ghi chú kết quả phân tích độ nhạy cho phần pitch.
-6. Thêm bảng log sự kiện (§7).
+1. ~~Câu neo, từ vựng kỹ năng, model embedding, ngưỡng, danh sách kỹ năng mềm, khớp không dấu~~ (xong).
+2. ~~Script offline sinh `skill_caps.json`~~ (xong: `scripts/build_skill_caps.py`). PPMI chưa làm (β = 0) vì chưa có dữ liệu đồng xuất hiện thật.
+3. ~~Engine JS và Python với điểm hai chiều, gain theo phần thiếu~~ (xong, có test so sánh JS ↔ Python). MMR chưa làm.
+4. ~~Test §6~~ (xong: `backend/tests/test_engine.py`). Còn lại: ghi chú phân tích độ nhạy cho phần pitch.
+5. ~~Bảng log sự kiện~~ (xong: bảng `events` trong SQLite).
+
+Tiến độ chi tiết: `docs/PROGRESS.md`.

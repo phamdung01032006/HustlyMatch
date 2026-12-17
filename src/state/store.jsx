@@ -9,6 +9,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { PEOPLE, TEAMS } from '../data/mock.js'
 import { buildWorld } from '../engine/matching.js'
+import { REMOTE, request, requestFor } from './remote.js'
 
 const KEY = 'hustly-match/v1'
 const PERSONAS = ['u-linh', 'u-quan']
@@ -41,6 +42,8 @@ function reducer(state, a) {
   switch (a.type) {
     case 'hydrate':
       return a.state
+    case 'server': // the backend's state wins; persona, queue and view stay in the browser
+      return { ...state, ...a.state }
     case 'reset':
       return { ...initialState(), persona: state.persona }
     case 'persona':
@@ -156,10 +159,54 @@ function load() {
 }
 
 export function StoreProvider({ children }) {
-  const [state, dispatch] = useReducer(reducer, undefined, load)
+  const [state, localDispatch] = useReducer(reducer, undefined, load)
   useEffect(() => {
     try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* private mode */ }
   }, [state])
+  const stateRef = useRef(state)
+  stateRef.current = state
+  const toastRef = useRef(null)
+
+  // Server mode: requests go out one at a time, in click order. The server's state is applied
+  // only when nothing else is waiting, so an older reply never undoes a newer local change.
+  const chain = useRef(Promise.resolve())
+  const pending = useRef(0)
+  const call = useCallback((path, opts = {}) => {
+    const persona = opts.persona || stateRef.current.persona
+    pending.current += 1
+    const run = chain.current.then(() => request(path, { ...opts, persona }))
+    chain.current = run.catch(() => {})
+    return run
+      .then((data) => {
+        pending.current -= 1
+        if (data?.state && pending.current === 0) localDispatch({ type: 'server', state: data.state })
+        return data
+      })
+      .catch((err) => {
+        pending.current -= 1
+        toastRef.current?.(err.status === 0 ? 'Matching server unreachable — changes not saved' : `Server: ${err.message}`, { tone: 'danger' })
+        refresh()
+        throw err
+      })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const refresh = useCallback(() => {
+    if (!REMOTE || pending.current) return
+    request('/api/state', { persona: stateRef.current.persona })
+      .then((s) => { if (!pending.current) localDispatch({ type: 'server', state: s }) })
+      .catch(() => {})
+  }, [])
+  const dispatch = useCallback((a) => {
+    localDispatch(a)
+    if (!REMOTE || a.local) return
+    const req = requestFor(a, stateRef.current.persona)
+    if (req) call(req[0], { ...req[1], persona: a.persona || stateRef.current.persona }).catch(() => {})
+  }, [call])
+  useEffect(() => {
+    if (!REMOTE) return
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
+  }, [refresh])
   const world = useMemo(() => buildWorld(state), [state])
 
   // Ephemeral UI (not persisted): open overlays + toasts.
@@ -175,7 +222,8 @@ export function StoreProvider({ children }) {
   const open = useCallback((modal) => setUI((u) => ({ ...u, modal })), [])
   const close = useCallback(() => setUI((u) => ({ ...u, modal: null })), [])
 
-  const storeValue = useMemo(() => ({ state, dispatch, world }), [state, world])
+  toastRef.current = toast
+  const storeValue = useMemo(() => ({ state, dispatch, world, call, remote: REMOTE }), [state, dispatch, world, call])
   const uiValue = useMemo(() => ({ ui, open, close, toast, toasts, dismissToast }), [ui, open, close, toast, toasts, dismissToast])
   return (
     <StoreCtx.Provider value={storeValue}>

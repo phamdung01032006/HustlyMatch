@@ -173,7 +173,7 @@ Sau khi có số liệu, chọn `τ_low` và `τ_high` sao cho kỹ năng đúng
 | Tiền tố | `Instruct: Retrieve semantically similar text\nQuery: ` cho **cả hai phía** (kỹ năng và câu neo) |
 | Dùng cho | Chỉ U1, chạy offline. Server không nạp model |
 | Thời gian và RAM khi test | Khoảng 640ms mỗi câu trên CPU, 1.6GB RAM. Chỉ chạy offline nên không ảnh hưởng server |
-| `τ_low` / `τ_high` | **Chưa chỉnh.** Phải chạy lại trên Qwen3 để lấy phân bố cosine |
+| `τ_low` / `τ_high` | Tính trên z-score trong từng dòng kỹ năng (không dùng cosine tuyệt đối): `τ_low = 0.954`, `τ_high = 2.242`. 45/53 kỹ năng có nhãn đạt ≥ 0.6 ở năng lực đúng; 1/466 năng lực sai lọt ≥ 0.6. Xem `MATCHING.md` §3.1 |
 | Dự phòng | `Alibaba-NLP/gte-multilingual-base`, commit `6dde5e2ebcac02a5459a3cf310346901fa1dc8ff`, Apache-2.0, 305M tham số, không cần tiền tố, cần `transformers>=5.18` |
 
 Đổi model, tiền tố hoặc câu neo thì phải chạy lại §6 và sinh lại `skill_caps.json`.
