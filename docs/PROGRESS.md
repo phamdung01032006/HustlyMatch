@@ -31,7 +31,7 @@ Nhánh làm việc: `feature/backend`.
 | 9 | Frontend: chế độ gọi API (`VITE_API_URL`) | ✅ Xong |
 | 10 | Build, chạy thử toàn bộ | ✅ Xong (chưa bấm thử bằng mắt trên trình duyệt) |
 | 11 | Deploy GitHub Pages (nhánh `gh-pages`) | 🟡 Đã đẩy nhánh, chờ chủ repo bật Pages |
-| 12 | Host backend (Render…) và build Pages trỏ vào nó | ⏳ Chưa làm |
+| 12 | Deploy đầy đủ lên Render (API + frontend chế độ server) bằng `render.yaml` | 🟡 File Blueprint xong, chờ tạo trên dashboard Render |
 
 ## Nhật ký
 
@@ -46,6 +46,7 @@ Nhánh làm việc: `feature/backend`.
 - **18/12** — Frontend chế độ server: `src/state/remote.js` (gọi API, id phiên, đổi action thành request). `store.jsx` vẫn cập nhật ngay trên máy rồi gửi request lần lượt theo thứ tự bấm, và chỉ nhận state của server khi không còn request nào đang chờ. Nút "Interested" chờ server trả kết quả (match, chờ, hết chỗ). Màn Analyzing lấy xếp hạng từ `/api/recommendations`. Không có `VITE_API_URL` thì chạy như cũ.
 - **18/12** — Chạy thử: build chế độ server, chạy backend thật, script Node dùng chính `remote.js` đi hết luồng (đặt lại phiên, lưu sở thích, xếp hạng, bỏ qua/hoàn tác, Byte hết chỗ, Linh ↔ Quân match thật, xin lời mời, mời, vào đội, chặn chuyển trạng thái sai, feedback, AI hỏng). Tất cả qua. Chưa bấm thử bằng mắt trên trình duyệt.
 - **18/12** — Commit `cf3278f`, đẩy nhánh `feature/backend`. Build bản Pages (`--base=/HustlyMatch/`, chế độ trình duyệt) và đẩy lên nhánh `gh-pages`. Thử bật Pages qua API thì bị từ chối (không có quyền admin).
+- **18/12** — Bỏ ý định deploy lên Vercel (SQLite không giữ được dữ liệu trên serverless). Thêm `render.yaml`: service `hustly-match-api` (Python, thư mục `backend/`, health check `/api/health`) và static site `hustly-match` build với `VITE_API_URL` lấy từ host của API. `remote.js` tự thêm `https://` khi chỉ nhận tên host. Đã thử cài riêng `requirements.txt` vào venv mới rồi chạy server: hoạt động.
 
 ## API
 
@@ -77,5 +78,5 @@ Chạy: `cd backend && python -m venv .venv && .venv/Scripts/pip install -r requ
 ## Lưu ý
 
 - **Deploy lại Pages:** `npx vite build --base=/HustlyMatch/ --outDir <thư mục tạm>`, thêm file `.nojekyll`, rồi đẩy thư mục đó lên nhánh `gh-pages` (`npm run build:pages` cũng build được nhưng ra `dist/`).
-- **Backend online:** chưa host. Khi host (Render: build `pip install -r requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, root `backend/`), build lại Pages với `VITE_API_URL=<url backend>`. Trên gói miễn phí SQLite mất dữ liệu khi server khởi động lại; với demo thì chấp nhận được.
+- **Render:** Dashboard → New → Blueprint → chọn repo, nhánh `feature/backend` → Apply. Gói free: API ngủ sau ~15 phút không dùng, lần mở đầu chờ ~50 giây; SQLite nằm ở `/tmp` nên mất dữ liệu khi server khởi động lại (mỗi phiên tự seed lại, demo vẫn chạy).
 - **GitHub Pages:** tài khoản `Kazuto4869` có quyền push nhưng không có quyền admin trên `phamdung01032006/HustlyMatch`. Sau khi đẩy nhánh `gh-pages`, chủ repo phải vào Settings → Pages → chọn nhánh `gh-pages` một lần.

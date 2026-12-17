@@ -3,7 +3,9 @@
 // it to the API, and then takes the server's state as the truth.
 // Without VITE_API_URL the app runs fully in the browser (localStorage), as before.
 
-export const API_URL = (import.meta.env?.VITE_API_URL || globalThis.HUSTLY_API_URL || '').replace(/\/$/, '')
+const RAW_API = import.meta.env?.VITE_API_URL || globalThis.HUSTLY_API_URL || ''
+// Render passes a bare host name ("x.onrender.com"); add the scheme.
+export const API_URL = (RAW_API && !/^https?:\/\//.test(RAW_API) ? `https://${RAW_API}` : RAW_API).replace(/\/$/, '')
 export const REMOTE = !!API_URL
 
 const SESSION_KEY = 'hustly-match/session'

@@ -1,0 +1,30 @@
+# Render Blueprint: Dashboard → New → Blueprint → pick this repo and branch.
+services:
+  # Matching API (FastAPI + SQLite). Free plan: the database resets when the service restarts
+  # or wakes up after ~15 idle minutes; fine for a demo, every session re-seeds itself.
+  - type: web
+    name: hustly-match-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: HUSTLY_DB
+        value: /tmp/hustly.db
+
+  # Frontend, built in server mode against the API above.
+  - type: web
+    name: hustly-match
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: hustly-match-api
+          property: host

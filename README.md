@@ -56,5 +56,6 @@ python -m venv .venv
 
 Build the frontend against it with `VITE_API_URL=http://localhost:8000 npm run build` (or `npm run dev`).
 Without `VITE_API_URL` the app runs entirely in the browser, which is what the GitHub Pages build does.
+Deploy everything (API + frontend in server mode) on Render with `render.yaml`: Dashboard → New → Blueprint.
 After changing either engine, run `node scripts/dump_engine.mjs` and the tests again.
 # HustlyMatch
