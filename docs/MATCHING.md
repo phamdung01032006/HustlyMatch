@@ -3,7 +3,7 @@
 Tài liệu này mô tả cách backend chấm điểm và xếp hạng đội/ứng viên **mà không dùng LLM API và không train model có nhãn**.
 Nguồn yêu cầu: `docs/Lập kế hoạch ghép đội AI.pdf` (mục 4.2, AD03, BR01–BR11). Logic hiện tại trong `src/engine/matching.js` là điểm xuất phát.
 
-> Trạng thái: **đề xuất**. Phần model sentence embedding (§3.1) vẫn đang được tìm hiểu. Mọi phần khác chạy được với tầng dự phòng (§3.3) kể cả khi chưa chọn model.
+> Trạng thái: **đề xuất**. Model embedding đã chọn là `Qwen/Qwen3-Embedding-0.6B`, chỉ chạy offline (§3.1, chi tiết trong `docs/EMBEDDING_MODEL.md`). Mọi phần khác chạy được với tầng dự phòng (§3.3) kể cả khi chưa sinh `skill_caps.json`.
 
 ---
 
@@ -39,7 +39,7 @@ Có 10 năng lực chuẩn, `C`, lấy từ `CAPS` trong `mock.js`: strategy, ma
 
 Mỗi kỹ năng thô `s` (ví dụ "SPSS") được gán một trọng số `w(s, c) ∈ [0, 1]` cho từng năng lực `c`. Đây là phần thay cho `SKILL_GRAPH` viết tay.
 
-### 3.1 Nguồn A: sentence embedding (đang tìm hiểu model)
+### 3.1 Nguồn A: sentence embedding (Qwen3-Embedding-0.6B, offline)
 
 - Mỗi năng lực có một **câu neo** song ngữ, ví dụ:
   `data: "data analysis, statistics, SQL, dashboards, phân tích dữ liệu, thống kê"`
@@ -50,19 +50,14 @@ Mỗi kỹ năng thô `s` (ví dụ "SPSS") được gán một trọng số `w(
   w_emb(s, c) = clip((sim − τ_low) / (τ_high − τ_low), 0, 1)
   ```
 
-  `τ_low` và `τ_high` được chỉnh sau khi chọn model, vì mỗi model có phân bố cosine khác nhau. Giá trị khởi đầu dự kiến khoảng 0.30 và 0.70.
+  `τ_low` và `τ_high` phụ thuộc phân bố cosine của model, và **chưa được chỉnh cho Qwen3**. Giá trị khởi đầu dự kiến khoảng 0.30 và 0.70.
 - **Tính offline:** embed toàn bộ từ vựng kỹ năng (vài trăm mục), rồi lưu `skill_caps.json`. Lúc chạy, server không cần nạp model.
 
-Tiêu chí chọn model (để người phụ trách AI/BE đánh giá):
+**Model:** `Qwen/Qwen3-Embedding-0.6B` (Apache-2.0, commit `97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3`). Tiền tố `Instruct: Retrieve semantically similar text\nQuery: ` dùng cho cả kỹ năng lẫn câu neo. Dự phòng là `Alibaba-NLP/gte-multilingual-base`.
 
-| Tiêu chí | Ghi chú |
-|---|---|
-| Hiểu cả tiếng Việt và tiếng Anh | Hồ sơ trộn hai ngôn ngữ ("Phân tích dữ liệu", "Power BI") |
-| Kích thước và RAM | Nếu chỉ tính offline thì không quan trọng. Nếu embed lúc chạy thì phải vừa gói free của Render (512MB) |
-| Chất lượng trên bộ test §6.1 | Ví dụ "SPSS" phải gần data/research hơn design |
-| License | Phải cho phép dùng trong sản phẩm |
+Model được chọn sau khi so 14 model trên 57 kỹ năng. Trên 53 kỹ năng có dấu hoặc tiếng Anh, Qwen3 đúng top-1 49 kỹ năng (92%). Bảng so sánh, tiêu chí và script `scripts/eval_embedding.py` nằm trong `docs/EMBEDDING_MODEL.md`.
 
-Một vài model có thể thử: `paraphrase-multilingual-MiniLM-L12-v2`, `multilingual-e5-small`, `bge-m3`, hoặc một sentence-BERT tiếng Việt. Chưa chốt model nào.
+Câu neo dùng lúc so model **không chứa nguyên văn** kỹ năng cần test, để đo khả năng hiểu nghĩa. Câu neo dùng để sinh `skill_caps.json` thật thì nên liệt kê kỹ năng tiêu biểu như ví dụ trên.
 
 ### 3.2 Nguồn B: đồng xuất hiện (PPMI), học từ chính dữ liệu hồ sơ
 
@@ -78,7 +73,14 @@ w_co(s, c) = max over k ∈ seeds(c) của  PPMI(s, k) / max_PPMI
 
 Nguồn này chỉ có ý nghĩa khi có nhiều hồ sơ thật. Với khoảng 30 hồ sơ mock thì nó yếu, nên trọng số `β` để nhỏ.
 
-### 3.3 Nguồn C: dự phòng (đã có sẵn)
+### 3.3 Tiền xử lý và nguồn C: dự phòng
+
+Hai bước tiền xử lý chạy **trước** khi tra `skill_caps.json`. Lý do: cả 14 model đã test đều không xử lý được hai trường hợp này.
+
+- **Kỹ năng mềm → loại luôn.** So với một danh sách loại trừ cố định (Teamwork, Làm việc nhóm, Leadership, Communication, Chăm chỉ, Time management, Problem solving, Tư duy phản biện…), có so cả bản bỏ dấu. Khớp thì kỹ năng không có năng lực nào (BR10). Không dùng ngưỡng cosine cho việc này, vì điểm tách tốt nhất (AUC) chỉ 0.73.
+- **Không dấu → khớp về bản có dấu.** Bỏ dấu ở cả kỹ năng đầu vào lẫn từ vựng đã biết, rồi khớp bằng TF-IDF n-gram ký tự. Ví dụ "phan tich du lieu" khớp được với "Phân tích dữ liệu", rồi dùng trọng số của kỹ năng có dấu.
+
+Sau đó mới tới các tầng dự phòng:
 
 - Tag literal khớp đúng tên năng lực thì `w = 1`.
 - Kỹ năng lạ chưa có trong `skill_caps.json`: tìm kỹ năng đã biết gần nhất bằng **TF-IDF theo n-gram ký tự** (3–5 ký tự). Nếu độ giống ≥ 0.5 thì mượn trọng số của kỹ năng đó, nhân với độ giống.
@@ -191,11 +193,10 @@ chọn lần lượt  argmax_i [ λ · score_i − (1 − λ) · max_{j đã ch�
 
 "Mảnh còn thiếu" là năng lực có `n_c` cao nhất trong số chưa Covered. Hệ thống không hiển thị phần trăm năng lực, đúng như PDF trang 41 yêu cầu.
 
-**Đọc ghi chú tự do (FR03).**
-- Tách ghi chú thành từng câu, rồi so mỗi câu với các câu mẫu của từng mục tiêu, vai trò và mức thời gian bằng cùng model embedding.
-- Lấy nhãn khi cosine vượt ngưỡng.
-- Số giờ vẫn dùng regex, vì regex chính xác hơn cho số.
-- Chưa có model thì dùng `parseNote()` hiện tại.
+**Đọc ghi chú tự do (FR03): giữ regex `parseNote()`.**
+- Đã thử so câu ghi chú với câu mẫu bằng embedding. Gần như mọi model chỉ được 6/7, không hơn regex.
+- Không model nào vừa 512MB RAM của Render khi chạy bằng PyTorch.
+- Vì vậy server **không nạp model lúc chạy**. Có thể xem lại nếu sau này có máy chủ mạnh hơn hoặc bản ONNX lượng tử hóa đủ nhẹ (chưa đo).
 
 **Ghi log để sau này học có giám sát.** Lưu mỗi sự kiện (skip, interested, mutual, joined, feedback) kèm vector tiêu chí tại thời điểm đó. Khi đủ khoảng 200 sự kiện có nhãn, có thể fit logistic regression để học lại trọng số mà vẫn giải thích được. Việc này **ngoài phạm vi hackathon**.
 
@@ -226,7 +227,7 @@ Các trường theo PDF trang 58–59, cộng thêm phần frontend hiện đang
 ## 9. Việc cần làm
 
 1. Chốt bộ câu neo cho 10 năng lực và bộ từ vựng kỹ năng (mock và tag Hustlyspace).
-2. Thử và chọn model embedding theo §3.1, rồi chỉnh `τ_low` và `τ_high` trên bộ test §6.1.
+2. ~~Chọn model embedding~~ (xong: Qwen3-Embedding-0.6B). Còn lại: chỉnh `τ_low` và `τ_high` cho Qwen3, viết danh sách loại trừ kỹ năng mềm và bước khớp không dấu (§3.3).
 3. Viết script offline sinh `skill_caps.json` (gộp embedding, PPMI và literal).
 4. Port `matching.js` sang backend: thêm điểm hai chiều, gain theo phần thiếu và MMR, giữ nguyên hard filter và phần sinh giải thích.
 5. Viết test §6 và lưu ghi chú kết quả phân tích độ nhạy cho phần pitch.

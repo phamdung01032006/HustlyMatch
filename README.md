@@ -35,5 +35,7 @@ src/
   styles/               tokens.css (design tokens) and app.css
 docs/HANDOFF.md         creative direction, design system, coverage checklist, assumptions, limitations
 docs/MATCHING.md        proposed unsupervised matching algorithm for the backend (formulas, embeddings, evaluation)
+docs/EMBEDDING_MODEL.md requirements, selection tests and comparison results for the sentence embedding model
+scripts/eval_embedding.py runs the embedding model selection tests
 ```
 # HustlyMatch
