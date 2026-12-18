@@ -23,8 +23,6 @@ services:
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
     envVars:
+      # Public URL of the API. (fromService "host" gives the internal name, which browsers cannot reach.)
       - key: VITE_API_URL
-        fromService:
-          type: web
-          name: hustly-match-api
-          property: host
+        value: https://hustly-match-api.onrender.com
