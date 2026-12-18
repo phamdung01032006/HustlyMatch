@@ -1,4 +1,4 @@
-# Tiến độ backend Hustly Match
+# Tiến độ Hustly Match
 
 File này ghi lại việc gì đã xong, đang làm, còn lại, và các quyết định đã chốt. Cập nhật sau mỗi phần.
 Nhánh làm việc: `feature/backend`.
@@ -25,13 +25,18 @@ Nhánh làm việc: `feature/backend`.
 | 3 | `scripts/build_skill_caps.py`: Qwen3 → `skill_caps.json`, tự chỉnh `τ_low`/`τ_high` | ✅ Xong |
 | 4 | Engine JS theo thuật toán mới | ✅ Xong |
 | 5 | Engine Python (port) và test so sánh JS ↔ Python | ✅ Xong |
-| 6 | Test thuật toán: bộ test vàng, test tính chất (`MATCHING.md` §6) | ✅ Xong (344 test) |
+| 6 | Test thuật toán: bộ test vàng, test tính chất (`MATCHING.md` §6) | ✅ Xong |
 | 7 | Database SQLite, business logic (mutual match, vào đội, chuyển trạng thái) | ✅ Xong |
-| 8 | API FastAPI và test API | ✅ Xong (20 test API, tổng 364) |
+| 8 | API FastAPI và test API | ✅ Xong |
 | 9 | Frontend: chế độ gọi API (`VITE_API_URL`) | ✅ Xong |
 | 10 | Build, chạy thử toàn bộ | ✅ Xong (chưa bấm thử bằng mắt trên trình duyệt) |
-| 11 | Deploy GitHub Pages (nhánh `gh-pages`) | 🟡 Đã đẩy nhánh, chờ chủ repo bật Pages |
-| 12 | Deploy đầy đủ lên Render (API + frontend chế độ server) bằng `render.yaml` | ✅ Xong: https://hustly-match.onrender.com |
+| 11 | Deploy GitHub Pages (nhánh `gh-pages`) | 🟡 Nhánh `gh-pages` là bản build cũ (trước dữ liệu mới và đăng nhập), chủ repo chưa bật Pages |
+| 12 | Deploy đầy đủ lên Render (API + frontend chế độ server) bằng `render.yaml` | ✅ Xong: https://hustly-match.onrender.com (tự deploy lại khi đẩy lên `main`) |
+| 13 | Dữ liệu demo lớn: 100 ứng viên, 100 đội (`scripts/gen_mock.mjs`). Xem `DATA.md` | ✅ Xong |
+| 14 | Đăng nhập, đăng ký giả lập và màn Home theo `LOGIN_FLOW_PLAN.md`. Xem `LOGIN.md` | ✅ Xong (chưa bấm thử trên trình duyệt) |
+| 15 | Bấm thử toàn bộ trên trình duyệt (máy tính và điện thoại) | ⏳ Cần người làm |
+
+Tổng số test backend: 869 (engine, so sánh JS ↔ Python, API), chạy khoảng 25 giây.
 
 ## Nhật ký
 
@@ -51,6 +56,8 @@ Nhánh làm việc: `feature/backend`.
 - **18/12** — Sinh dữ liệu giả lập lớn: `scripts/gen_mock.mjs` (seed cố định 2026, chạy lại ra đúng kết quả cũ) ghi `src/data/generated.js` gồm 100 ứng viên (`u-c001…`) và 100 đội (`t-g001…`, khoảng 201 thành viên `u-g…`); `mock.js` gộp vào `PEOPLE`, `TEAMS`, `BIC_POOL`. Kỹ năng chỉ lấy từ bộ từ vựng đã nhúng sẵn trong `skill_caps.json`, nên engine luôn có trọng số năng lực cho mọi kỹ năng. `seed.json` giờ có 333 người, 110 đội. Fixture parity thu nhỏ còn khoảng 2,6 MB: kịch bản `default` giữ kết quả đầy đủ cho `recommend` của hai persona và các cặp hồ sơ viết tay × đội viết tay; các kịch bản khác và mẫu cố định hồ sơ/đội sinh ra chỉ lưu id, điểm, mức, `fit` (cùng `excluded`, `pool`), `test_parity.py` so cùng dạng rút gọn đó.
 - **18/12** — Làm xong luồng đăng nhập giả lập theo `docs/LOGIN_FLOW_PLAN.md` (chỉ frontend, backend/engine/`remote.js` không đổi): màn `#/login`, `#/signup`, `#/home`; cờ `signedIn` lưu ở `localStorage` và không bị state từ server ghi đè; chưa đăng nhập thì `#/home` và `#/match/*` chuyển về `#/login?next=…`; nút Find dùng chung một hàm (lần đầu hỏi tìm gì, các lần sau vào thẳng Discover); thanh tab dưới còn Home · Find · Matches · Me; chuông liệt kê sự kiện match gần đây; menu avatar và panel Demo có Đăng xuất, panel Demo thêm "View as a new sign-up". Đã thử logic bằng script Node (reducer, chặn route, `landingFor`, `server` không xoá `signedIn`) và render thử ba màn bằng SSR. Chưa bấm thử bằng mắt trên trình duyệt.
 - **Link:** web app https://hustly-match.onrender.com · API https://hustly-match-api.onrender.com (`/api/health`, `/docs`).
+- **18/12** — Có thử làm tài khoản thật trên backend (băm mật khẩu, token, Postgres). Sau đó dừng lại vì `LOGIN_FLOW_PLAN.md` chốt chỉ làm đăng nhập giả lập. Code không đưa vào repo; hướng đi ghi ở `LOGIN.md` §7.
+- **18/12** — Thêm `docs/DATA.md` (dữ liệu demo) và `docs/LOGIN.md` (trang đăng nhập đã làm).
 
 ## API
 

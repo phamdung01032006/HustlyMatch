@@ -39,6 +39,8 @@ docs/HANDOFF.md         creative direction, design system, coverage checklist, a
 docs/MATCHING.md        proposed unsupervised matching algorithm for the backend (formulas, embeddings, evaluation)
 docs/EMBEDDING_MODEL.md requirements, selection tests and comparison results for the sentence embedding model
 docs/PROGRESS.md        backend progress log and API list
+docs/DATA.md            demo data: hand-written scenario, generated people/teams, how to regenerate
+docs/LOGIN.md           simulated sign in / sign up / Home as built (plan: docs/LOGIN_FLOW_PLAN.md)
 scripts/eval_embedding.py runs the embedding model selection tests
 scripts/build_skill_caps.py  offline: Qwen3 embeddings → backend/app/data/skill_caps.json
 scripts/gen_mock.mjs     seeded generator → src/data/generated.js
