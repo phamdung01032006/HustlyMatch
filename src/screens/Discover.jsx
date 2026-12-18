@@ -135,7 +135,7 @@ export default function Discover() {
               <>
                 <div className="deck">
                   {upcoming.map((id, i) => <div key={id} className={`deck__back deck__back--${i + 1} bg-${(TEAMS[id] || world.people[id]).accent}`} aria-hidden />)}
-                  <AnimatePresence mode="popLayout" custom={exitDir} initial={false}>
+                  <AnimatePresence custom={exitDir} initial={false}>
                     <SwipeCard key={currentId} id={currentId} onDecide={act} exitDir={exitDir}>
                       <MatchCard result={current} world={world} persona={persona} saved={state.saved[persona].includes(currentId)} onDetails={() => open({ type: 'compat', id: currentId })} onProfile={() => open({ type: 'profile', id: currentId })} />
                     </SwipeCard>
@@ -171,6 +171,8 @@ export default function Discover() {
 const Wrap = ({ children }) => <div className="discover discover--center">{children}</div>
 
 /* ---------- Draggable card wrapper (Motion) ---------- */
+// Far enough that the card has fully left the screen, whatever its width
+const offscreen = () => (typeof window === 'undefined' ? 1200 : window.innerWidth + 120)
 function SwipeCard({ id, children, onDecide }) {
   const x = useMotionValue(0)
   const reduce = useReducedMotion()
@@ -188,9 +190,15 @@ function SwipeCard({ id, children, onDecide }) {
         else animate(x, 0, { type: 'spring', stiffness: 500, damping: 32 })
       }}
       variants={{
-        enter: { opacity: 0, y: 18, scale: 0.97 },
+        // The next card is already in place under the top one (slightly smaller), so a swipe
+        // reveals it instead of fading it in over an empty deck.
+        enter: { opacity: 1, y: 10, scale: 0.96 },
         center: { opacity: 1, y: 0, scale: 1, x: 0 },
-        exit: (dir) => reduce ? { opacity: 0 } : dir === 2 ? { opacity: 0, y: -60, scale: 0.92, transition: { duration: 0.22 } } : { x: dir * 520, rotate: dir * 14, opacity: 0, transition: { duration: 0.28 } },
+        // Skip / Interested: the card itself is thrown off the screen, no fade. It carries on
+        // from wherever the drag left it, and stays above the next card while it goes.
+        exit: (dir) => reduce ? { opacity: 0, zIndex: 5 } : dir === 2
+          ? { opacity: 0, y: -80, scale: 0.92, zIndex: 5, transition: { duration: 0.24 } }
+          : { x: dir * offscreen(), zIndex: 5, transition: { duration: 0.38, ease: [0.25, 0.6, 0.45, 1] } },
       }}
       initial="enter" animate="center" exit="exit" transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}>
       <motion.span className="stamp stamp--yes" style={{ opacity: yes }} aria-hidden>Interested</motion.span>

@@ -563,7 +563,9 @@ input:focus-visible + .demo__toggle { outline: 3px solid var(--focus-ring); outl
 .pips i { width: 18px; height: 4px; border-radius: 2px; background: var(--line); }
 .pips i.done { background: var(--ink-400); }
 .pips i.on { background: var(--paper-100); }
-.deck { position: relative; width: min(100%, 480px); }
+.deck { position: relative; width: min(100%, 480px); display: grid; }
+/* the leaving card and the next one share one cell, so the leaving one never drops below */
+.deck > .swipe { grid-area: 1 / 1; }
 .deck__back { position: absolute; inset: 0; border: var(--bw) solid var(--ink-950); border-radius: 26px; }
 .deck__back--1 { transform: translate(9px, 10px) rotate(1.6deg); z-index: 1; }
 .deck__back--2 { transform: translate(18px, 20px) rotate(3.2deg); z-index: 0; opacity: 0.85; }
