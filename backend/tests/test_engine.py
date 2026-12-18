@@ -1,5 +1,6 @@
 """Algorithm tests from docs/MATCHING.md §6: golden cases and properties."""
 import copy
+import re
 
 import pytest
 
@@ -46,7 +47,13 @@ def test_golden_order_leader():
 
 
 # --- 6.2 Properties ---------------------------------------------------------------------------
-PAIRS = [(uid, tid) for uid in E.BIC_POOL for tid, t in E.TEAMS.items() if t["competition"] == "bic26"]
+# Hand-written profiles x hand-written teams, plus a small fixed sample of the generated ones.
+_BIC_TEAMS = [tid for tid, t in E.TEAMS.items() if t["competition"] == "bic26"]
+_HAND_U = [u for u in E.BIC_POOL if not u.startswith("u-c") and not re.match(r"u-g\d", u)]
+_HAND_T = [t for t in _BIC_TEAMS if not t.startswith("t-g")]
+_GEN_U = [u for u in E.BIC_POOL if u not in _HAND_U][::25]
+_GEN_T = [t for t in _BIC_TEAMS if t.startswith("t-g")][::20]
+PAIRS = [(u, t) for u in _HAND_U for t in _HAND_T] + [(u, t) for u in _GEN_U for t in _HAND_T + _GEN_T]
 SKILL_FOR = {}  # capability -> a vocabulary skill that is clear evidence for it
 for s, row in E.SKILL_CAPS["skills"].items():
     for c, w in row.items():

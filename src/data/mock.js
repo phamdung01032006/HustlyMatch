@@ -3,7 +3,9 @@
 // Shapes mirror the Hustlyspace profile fields listed in the plan (AS-IS) plus
 // the new matching fields (role, goal, weekly time). Swap this file for API
 // calls later: the engine only reads these shapes.
+// Extra generated people and teams (scripts/gen_mock.mjs) are merged in below.
 // ---------------------------------------------------------------------------
+import { GEN_PEOPLE, GEN_TEAMS, GEN_POOL } from './generated.js'
 
 /** Canonical capabilities the engine reasons about. */
 export const CAPS = {
@@ -220,6 +222,7 @@ const FACEBOOK = {
   'u-khanhvy': 'hustlymatch.demo.khanhvy',
 }
 for (const [id, handle] of Object.entries(FACEBOOK)) PEOPLE[id].facebook = `https://www.facebook.com/${handle}`
+Object.assign(PEOPLE, GEN_PEOPLE)
 
 export const TEAMS = {
   't-nextwave': {
@@ -290,8 +293,13 @@ export const TEAMS = {
   },
 }
 
+Object.assign(TEAMS, GEN_TEAMS)
+
 /** Candidate pool for BIC 2026 = everyone registered interest in the competition. */
-export const BIC_POOL = ['u-linh', 'u-minhanh', 'u-giabao', 'u-phuongthao', 'u-hoangnam', 'u-khanhvy', 'u-tuankiet', 'u-thutrang', 'u-lanchi', 'u-hamy', 'u-ducanh', 'u-quan']
+export const BIC_POOL = ['u-linh', 'u-minhanh', 'u-giabao', 'u-phuongthao', 'u-hoangnam', 'u-khanhvy', 'u-tuankiet', 'u-thutrang', 'u-lanchi', 'u-hamy', 'u-ducanh', 'u-quan',
+  ...GEN_POOL,
+  // generated team members are registered too (they're excluded by BR02/BR04, as in real life)
+  ...Object.values(GEN_TEAMS).filter((t) => t.competition === 'bic26').flatMap((t) => t.members)]
 
 export const PERSONAS = {
   'u-linh': { id: 'u-linh', mode: 'team', label: 'Linh — student, no team yet', short: 'Linh', blurb: 'Data skills, first competition' },

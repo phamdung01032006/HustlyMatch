@@ -28,6 +28,7 @@ Keyboard on Discover: ← skip · → interested · S save · U undo · D detail
 ```
 src/
   data/mock.js          fictional competitions, people, teams (single source for the seed data)
+  data/generated.js     100 generated candidates + 100 teams (output of scripts/gen_mock.mjs)
   engine/matching.js    hard filter → skills to capabilities → two-way score → explain → rank
   state/                store (reducer + localStorage), server mode (remote.js), match actions, hash router
   components/           UI kit (ui.jsx) and MatchCard
@@ -39,6 +40,7 @@ docs/EMBEDDING_MODEL.md requirements, selection tests and comparison results for
 docs/PROGRESS.md        backend progress log and API list
 scripts/eval_embedding.py runs the embedding model selection tests
 scripts/build_skill_caps.py  offline: Qwen3 embeddings → backend/app/data/skill_caps.json
+scripts/gen_mock.mjs     seeded generator → src/data/generated.js
 scripts/export_seed.mjs  mock.js → backend/app/data/seed.json
 scripts/dump_engine.mjs  JS engine results → fixture for the JS ↔ Python parity test
 backend/                FastAPI + SQLite API (app/engine.py is the Python port of the engine)

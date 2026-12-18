@@ -23,22 +23,34 @@ const NOTES = ['Mình muốn tìm đội nghiêm túc, có thể dành khoảng 
   'Lần đầu đi thi, muốn học hỏi kinh nghiệm', 'We want to ship a real product and keep it running, 12 hrs', 'short', 'Mình code được React và Node',
   'Looking for online research partners to win top 3']
 
+// Every hand-written profile × every team, plus a fixed sample of the generated data
+// (all pairs would be ~200k results).
+const HAND = BIC_POOL.filter((id) => !id.startsWith('u-c') && !/^u-g\d/.test(id))
+const PAIR_USERS = [...HAND, ...BIC_POOL.filter((id) => !HAND.includes(id)).filter((_, i) => i % 25 === 0)]
+const PAIR_TEAMS = new Set(Object.keys(TEAMS).filter((id, i) => !id.startsWith('t-g') || i % 10 === 0))
+
+// Non-default scenarios keep only the decisive fields (score, level, fit) to keep the fixture small;
+// test_parity.py applies the same reduction (slim_pair / slim_rec).
+const slimPair = (r) => r && ({ userId: r.userId, teamId: r.teamId, score: r.score, level: r.level, fit: r.fit })
+const slimRec = (r) => ({ ranked: r.ranked.map(slimPair), excluded: r.excluded, pool: r.pool, blockedBy: r.blockedBy, profileKey: r.profileKey })
+
 const out = { scenarios: {}, skills: {}, notes: {} }
 for (const [name, state] of Object.entries(SCENARIOS)) {
   const w = E.buildWorld(state)
-  const s = { recommend: {}, pairs: {}, gaps: {}, stats: {}, ice: {} }
-  for (const p of ['u-linh', 'u-quan']) { s.recommend[p] = E.recommend(p, w); s.stats[p] = E.normalisationStats(p, w) }
+  const s = { recommend: {}, pairs: {}, pairsSlim: {}, gaps: {}, stats: {}, ice: {} }
+  const full = name === 'default'
+  for (const p of ['u-linh', 'u-quan']) { s.recommend[p] = full ? E.recommend(p, w) : slimRec(E.recommend(p, w)); s.stats[p] = E.normalisationStats(p, w) }
   for (const tid of Object.keys(TEAMS)) {
     if (TEAMS[tid].competition === 'bic26') {
       s.gaps[tid] = E.teamGap(tid, w)
       s.gaps[`${tid}+u-linh`] = E.teamGap(tid, w, 'u-linh')
     }
-    for (const uid of BIC_POOL) for (const persp of ['user', 'team']) s.pairs[`${uid}|${tid}|${persp}`] = E.scorePair(uid, tid, w, persp, { prefsSkipped: !!state.prefsSkipped })
+    if (PAIR_TEAMS.has(tid)) for (const uid of PAIR_USERS) for (const persp of ['user', 'team']) { const r = E.scorePair(uid, tid, w, persp, { prefsSkipped: !!state.prefsSkipped }); const hand = HAND.includes(uid) && !tid.startsWith('t-g'); if (full && hand) s.pairs[`${uid}|${tid}|${persp}`] = r; else s.pairsSlim[`${uid}|${tid}|${persp}`] = slimPair(r) }
   }
   for (const [uid, tid] of [['u-linh', 't-nextwave'], ['u-linh', 't-phoenix'], ['u-minhanh', 't-nextwave'], ['u-tuankiet', 't-lotus']])
     for (const persp of ['user', 'team']) for (const tone of ['friendly', 'direct'])
       s.ice[`${uid}|${tid}|${persp}|${tone}`] = E.icebreaker(E.scorePair(uid, tid, w, persp), w, persp, tone)
-  out.scenarios[name] = { state, ...s }
+  out.scenarios[name] = { state, slim: !full, ...s }
 }
 for (const sk of SKILLS) out.skills[sk] = [E.skillPairs(sk, true), E.skillPairs(sk, false)]
 for (const n of NOTES) out.notes[n] = E.parseNote(n)

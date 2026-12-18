@@ -31,20 +31,33 @@ def same(a, b, path="$"):
         assert a == b, f"{path}: {a!r} != {b!r}"
 
 
+def slim_pair(r):
+    return r and {k: r.get(k) for k in ("userId", "teamId", "score", "level", "fit")}
+
+
+def slim_rec(r):
+    out = {"ranked": [slim_pair(x) for x in r["ranked"]]}
+    out.update({k: r[k] for k in ("excluded", "pool", "blockedBy", "profileKey") if k in r})
+    return out
+
+
 @pytest.mark.parametrize("name", list(FIXTURE["scenarios"]))
 def test_scenario(name):
     sc = FIXTURE["scenarios"][name]
     w = E.build_world(sc["state"])
+    slim = sc.get("slim")
+    sr = slim_rec if slim else (lambda r: r)
     for p, expected in sc["recommend"].items():
-        same(E.recommend(p, w), expected, f"{name}.recommend.{p}")
+        same(sr(E.recommend(p, w)), expected, f"{name}.recommend.{p}")
         same(E.normalisation_stats(p, w), sc["stats"][p], f"{name}.stats.{p}")
     for key, expected in sc["gaps"].items():
         tid, _, add = key.partition("+")
         same(E.team_gap(tid, w, add or None), expected, f"{name}.gap.{key}")
     skipped = bool(sc["state"].get("prefsSkipped"))
-    for key, expected in sc["pairs"].items():
-        uid, tid, persp = key.split("|")
-        same(E.score_pair(uid, tid, w, persp, {"prefsSkipped": skipped}), expected, f"{name}.pair.{key}")
+    for table, fn in (("pairs", lambda r: r), ("pairsSlim", slim_pair)):
+        for key, expected in sc[table].items():
+            uid, tid, persp = key.split("|")
+            same(fn(E.score_pair(uid, tid, w, persp, {"prefsSkipped": skipped})), expected, f"{name}.pair.{key}")
     for key, expected in sc["ice"].items():
         uid, tid, persp, tone = key.split("|")
         same(E.icebreaker(E.score_pair(uid, tid, w, persp), w, persp, tone), expected, f"{name}.ice.{key}")
