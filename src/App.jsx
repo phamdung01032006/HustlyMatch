@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { MotionConfig, AnimatePresence, motion } from 'motion/react'
-import { Bell, ChevronDown, FlaskConical, LayoutGrid, RotateCcw, Users, X, Inbox, SlidersHorizontal, Compass, ArrowLeft, Palette, Sun, Moon, Pause, Play } from 'lucide-react'
+import { Bell, ChevronDown, FlaskConical, LogOut, UserPlus, RotateCcw, X, Inbox, SlidersHorizontal, Compass, ArrowLeft, Palette, Sun, Moon, Pause, Play, Home as HomeIcon, Search, CircleUser } from 'lucide-react'
 import { StoreProvider, navigate, useRoute, useStore, useUI, matchesFor } from './state/store.jsx'
+import { useAccount, useStartFind } from './state/actions.js'
+import { ago, daysUntil, guardRedirect, routeOf } from './state/nav.js'
 import { Avatar, Toasts, Button, cx, Badge, StickerStar, StickerBurst, StickerPiece } from './components/ui.jsx'
-import { PEOPLE, PERSONAS, COMPETITIONS } from './data/mock.js'
+import { PEOPLE, PERSONAS, COMPETITIONS, TEAMS } from './data/mock.js'
 import CompetitionDetail from './screens/CompetitionDetail.jsx'
 import Preferences from './screens/Preferences.jsx'
 import Analyzing from './screens/Analyzing.jsx'
@@ -11,6 +13,9 @@ import Discover from './screens/Discover.jsx'
 import MyMatches from './screens/MyMatches.jsx'
 import Connection from './screens/Connection.jsx'
 import Kit from './screens/Kit.jsx'
+import Login from './screens/Login.jsx'
+import Signup from './screens/Signup.jsx'
+import Home from './screens/Home.jsx'
 import ModalHost from './screens/ModalHost.jsx'
 import Ambient from './components/Ambient.jsx'
 
@@ -25,13 +30,23 @@ export default function App() {
 }
 
 function Shell() {
-  const path = useRoute()
+  const full = useRoute()
+  const path = routeOf(full)
+  const { state } = useStore()
   const { toasts, dismissToast } = useUI()
+  // Not signed in: guarded pages go to #/login?next=… ; a first visit with no hash opens the sign-in page
+  const redirect = guardRedirect(full, state.signedIn)
+  useEffect(() => { if (redirect) window.location.replace(`#${redirect}`) }, [redirect])
+  useEffect(() => { if (!window.location.hash && !state.signedIn) window.location.replace('#/login') }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { window.scrollTo({ top: 0 }) }, [path])
   usePressPop()
-  const inMatch = path.startsWith('/match')
+  const inMatch = path.startsWith('/match') && !redirect
   let screen
-  if (path === '/match/preferences') screen = <Preferences />
+  if (redirect) screen = null
+  else if (path === '/login') screen = <Login full={full} />
+  else if (path === '/signup') screen = <Signup />
+  else if (path === '/home') screen = <Home />
+  else if (path === '/match/preferences') screen = <Preferences />
   else if (path === '/match/preferences/edit') screen = <Preferences edit />
   else if (path === '/match/analyzing') screen = <Analyzing />
   else if (path.startsWith('/match/discover')) screen = <Discover />
@@ -53,7 +68,10 @@ function Shell() {
           <MobileTabs path={path} />
         </div>
       ) : (
-        <main id="main" tabIndex={-1}>{screen}</main>
+        <>
+          <main id="main" tabIndex={-1}>{screen}</main>
+          {path === '/home' && !redirect && <MobileTabs path={path} />}
+        </>
       )}
       <ModalHost />
       <DemoPanel />
@@ -63,30 +81,111 @@ function Shell() {
 }
 
 /* ---------------- Hustlyspace top navigation (existing product chrome) ---------------- */
+/** Close a popover on Escape or a click outside it. */
+function useDismiss(ref, open, close) {
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e) => e.key === 'Escape' && close()
+    const onDown = (e) => { if (ref.current && !ref.current.contains(e.target)) close() }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('mousedown', onDown)
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown) }
+  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 function TopNav({ path }) {
   const { state } = useStore()
   const { toast } = useUI()
-  const me = PEOPLE[state.persona]
+  const startFind = useStartFind()
+  const signedIn = state.signedIn
   const inMatch = path.startsWith('/match')
+  const home = signedIn ? '/home' : '/'
   return (
     <header className="topnav">
       <div className="topnav__in">
-        <a href="#/" className="wordmark" aria-label="Hustlyspace home">hustlyspace<span>.</span></a>
+        <a href={`#${home}`} className="wordmark" aria-label="Hustlyspace home">hustlyspace<span>.</span></a>
         <nav className="topnav__links" aria-label="Primary">
-          <a href="#/" className={cx('topnav__link topnav__link--home', !inMatch && path !== '/kit' && 'is-on')}>Competitions</a>
-          <a href="#/match/discover" className={cx('topnav__link', inMatch && 'is-on')}><span className="lbl-long">Find teammates</span><span className="lbl-short">Teammates</span> <span className="topnav__new">New</span></a>
+          {signedIn
+            ? <a href="#/home" className={cx('topnav__link topnav__link--home', path === '/home' && 'is-on')}>Home</a>
+            : <a href="#/" className={cx('topnav__link topnav__link--home', path === '/' && 'is-on')}>Competitions</a>}
+          <button type="button" className={cx('topnav__link', inMatch && signedIn && 'is-on')} onClick={startFind}><span className="lbl-long">Find teammates</span><span className="lbl-short">Teammates</span> <span className="topnav__new">New</span></button>
           <button type="button" className="topnav__link topnav__link--muted" onClick={() => toast('Projects is an existing Hustlyspace page — not part of this prototype.')}>Projects</button>
         </nav>
         <div className="topnav__right">
           <ThemeSwitch />
-          <button type="button" className="ibtn ibtn--ghost ibtn--sm" aria-label="Notifications" onClick={() => toast('Match notifications appear here and in My matches.')}><Bell aria-hidden /></button>
-          <span className="topnav__me" title={`Signed in as ${me.name} (demo persona)`}>
-            <Avatar id={me.id} size="sm" />
-            <span className="topnav__name">{me.name}</span>
-          </span>
+          {signedIn ? (
+            <>
+              <BellMenu />
+              <AccountMenu />
+            </>
+          ) : (
+            <>
+              <a className="btn btn--secondary btn--sm" href="#/login">Sign in</a>
+              <a className="btn btn--primary btn--sm topnav__signup" href="#/signup">Sign up</a>
+            </>
+          )}
         </div>
       </div>
     </header>
+  )
+}
+
+function AccountMenu() {
+  const { state } = useStore()
+  const { signOut } = useAccount()
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+  useDismiss(ref, open, () => setOpen(false))
+  const me = PEOPLE[state.persona]
+  return (
+    <div ref={ref} className="pop">
+      <button type="button" className="topnav__me" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} title={`Signed in as ${me.name} (demo)`}>
+        <Avatar id={me.id} size="sm" />
+        <span className="topnav__name">{me.name.split(' ').slice(-1)[0]}</span>
+        <ChevronDown className="topnav__chev" aria-hidden />
+      </button>
+      {open && (
+        <div className="pop__panel" role="menu" aria-label="Account">
+          <div className="pop__who"><Avatar id={me.id} size="md" /><span><b>{me.name}</b><small>Demo account</small></span></div>
+          <button type="button" role="menuitem" className="pop__item" onClick={() => { setOpen(false); signOut() }}><LogOut aria-hidden /> Sign out</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function BellMenu() {
+  const { state } = useStore()
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+  useDismiss(ref, open, () => setOpen(false))
+  const events = matchesFor(state, state.persona)
+    .flatMap((m) => m.log.map((l) => ({ ...l, m })))
+    .sort((a, b) => b.t - a.t)
+    .slice(0, 8)
+  return (
+    <div ref={ref} className="pop pop--bell">
+      <button type="button" className="ibtn ibtn--ghost ibtn--sm" aria-label="Notifications" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen((o) => !o)}><Bell aria-hidden />{events.length > 0 && <i className="pop__dot" aria-hidden />}</button>
+      {open && (
+        <div className="pop__panel pop__panel--wide" role="region" aria-label="Recent match events">
+          <span className="label">Recent match events</span>
+          {events.length ? (
+            <ul className="pop__list">
+              {events.map((e, i) => {
+                const other = state.persona === 'u-quan' ? PEOPLE[e.m.userId].name : TEAMS[e.m.teamId].name
+                return (
+                  <li key={`${e.m.id}-${i}`}>
+                    <a className="pop__ev" href={`#/match/connect/${encodeURIComponent(e.m.id)}`} onClick={() => setOpen(false)}>
+                      <b>{other}</b><span>{e.text}</span><small>{ago(e.t)}</small>
+                    </a>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : <p className="pop__empty">Nothing yet. Match events show up here once someone matches with you.</p>}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -171,18 +270,6 @@ const TIPS = {
     { t: 'Unknown isn\u2019t low', d: 'Missing info is left out of a candidate\u2019s score, never counted against them.', s: 'burst' },
     { t: 'Invite after talking', d: 'A match opens a conversation. You send the invitation when ready.', s: 'star' },
   ],
-}
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-// Whole days from today (local) to a "15 Jan 2027"-style date; null if it can't be read
-function daysUntil(dateText) {
-  const [d, mon, y] = dateText.split(' ')
-  const m = MONTHS.indexOf(mon)
-  if (m < 0) return null
-  const end = new Date(Number(y), m, Number(d))
-  const now = new Date()
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  return Math.round((end - today) / 86400000)
 }
 
 function SidebarTips({ leader }) {
@@ -275,19 +362,41 @@ function MatchSidebar({ path }) {
   )
 }
 
+const Tab = ({ on, icon: Icon, label, count, ...rest }) => {
+  const Tag = rest.href ? 'a' : 'button'
+  return (
+    <Tag className={cx('mtabs__item', on && 'is-on')} aria-current={on ? 'page' : undefined} type={rest.href ? undefined : 'button'} {...rest}>
+      <span className="mtabs__icon"><Icon aria-hidden />{count ? <i className="mtabs__dot" aria-label={`${count} active`}>{count}</i> : null}</span>
+      <span>{label}</span>
+    </Tag>
+  )
+}
+
 function MobileTabs({ path }) {
-  const items = useMatchNav()
+  const { state } = useStore()
+  const startFind = useStartFind()
+  const { signOut } = useAccount()
+  const [me, setMe] = useState(false)
+  const ref = useRef(null)
+  useDismiss(ref, me, () => setMe(false))
+  const live = matchesFor(state, state.persona).filter((m) => ['matched', 'connecting', 'invited'].includes(m.status)).length
+  const finding = /^\/match\/(discover|preferences$|analyzing)/.test(path)
+  const person = PEOPLE[state.persona]
   return (
     <nav className="mtabs" aria-label="Hustly Match">
-      {items.map((it) => {
-        const on = path.startsWith(it.to.replace('/edit', ''))
-        return (
-          <a key={it.to} href={`#${it.to}`} className={cx('mtabs__item', on && 'is-on')} aria-current={on ? 'page' : undefined}>
-            <span className="mtabs__icon"><it.icon aria-hidden />{it.count && <i className="mtabs__dot">{it.count}</i>}</span>
-            <span>{it.label}</span>
-          </a>
-        )
-      })}
+      <Tab href="#/home" on={path === '/home'} icon={HomeIcon} label="Home" />
+      <Tab on={finding} icon={Search} label="Find" onClick={startFind} />
+      <Tab href="#/match/matches" on={path.startsWith('/match/matches') || path.startsWith('/match/connect')} icon={Inbox} label="Matches" count={live} />
+      <div ref={ref} className="mtabs__me">
+        <Tab on={me} icon={CircleUser} label="Me" aria-haspopup="true" aria-expanded={me} onClick={() => setMe((o) => !o)} />
+        {me && (
+          <div className="pop__panel pop__panel--up" role="menu" aria-label="Me">
+            <div className="pop__who"><Avatar id={person.id} size="md" /><span><b>{person.name}</b><small>Demo account</small></span></div>
+            <a className="pop__item" role="menuitem" href="#/match/preferences/edit" onClick={() => setMe(false)}><SlidersHorizontal aria-hidden /> Preferences</a>
+            <button type="button" className="pop__item" role="menuitem" onClick={() => { setMe(false); signOut() }}><LogOut aria-hidden /> Sign out</button>
+          </div>
+        )}
+      </div>
     </nav>
   )
 }
@@ -307,11 +416,13 @@ function DemoPanel() {
     document.addEventListener('mousedown', onDown)
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown) }
   }, [open])
+  const { signOut, signUp } = useAccount()
   const setPersona = (id) => {
     dispatch({ type: 'persona', id })
     close()
     setOpen(false)
     toast(`Now viewing as ${PEOPLE[id].name}`)
+    if (state.signedIn) { navigate('/home'); return }
     const path = window.location.hash
     if (path.startsWith('#/match/connect')) navigate('/match/matches')
     else if (path.startsWith('#/match') && !state.prefs[id] && !state.prefsSkipped[id]) navigate('/')
@@ -342,17 +453,22 @@ function DemoPanel() {
           <div className="demo__guide">
             <span className="label">Suggested demo path</span>
             <ol>
-              <li>As <b>Linh</b>: Find your match → set preferences</li>
+              <li>Sign in as <b>Linh</b> (or sign up) → Home</li>
+              <li><b>Find</b> → pick "looking for a team" → set preferences</li>
               <li><b>Interested</b> in The Next Wave → stays pending</li>
               <li><b>Interested</b> in Team Phoenix → mutual match</li>
-              <li>Switch to <b>Quân</b> → Interested in Linh → match</li>
+              <li>Switch to <b>Quân</b> → Home → Interested in Linh → match</li>
               <li>Connection → invitation → team joined</li>
             </ol>
           </div>
           <div className="demo__row">
+            {state.signedIn && <Button size="sm" variant="secondary" icon={LogOut} onClick={() => { setOpen(false); signOut() }}>Sign out</Button>}
+            <Button size="sm" variant="secondary" icon={UserPlus} onClick={() => { setOpen(false); signUp() }}>View as a new sign-up</Button>
+          </div>
+          <div className="demo__row">
             <a className="btn btn--secondary btn--sm" href="#/kit" onClick={() => setOpen(false)}><Palette className="btn__icon" aria-hidden /><span>Design system</span></a>
             {confirmReset ? (
-              <Button size="sm" variant="danger" icon={RotateCcw} onClick={() => { dispatch({ type: 'reset' }); setConfirmReset(false); setOpen(false); navigate('/'); toast('Demo reset') }}>Confirm reset</Button>
+              <Button size="sm" variant="danger" icon={RotateCcw} onClick={() => { dispatch({ type: 'reset' }); setConfirmReset(false); setOpen(false); navigate(state.signedIn ? '/home' : '/login'); toast('Demo reset') }}>Confirm reset</Button>
             ) : (
               <Button size="sm" variant="secondary" icon={RotateCcw} onClick={() => setConfirmReset(true)}>Reset demo</Button>
             )}

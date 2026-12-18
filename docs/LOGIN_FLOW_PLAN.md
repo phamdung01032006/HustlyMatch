@@ -1,6 +1,14 @@
 # Kế hoạch: luồng đăng nhập và vào Hustly Match
 
-Trạng thái: **đã chốt phạm vi, chờ bắt đầu làm**.
+Trạng thái: **đã làm xong (18/12/2026)**, chỉ phần frontend. Chưa bấm thử bằng mắt trên trình duyệt.
+
+Chỗ khác với kế hoạch:
+
+- Không có cờ riêng "đã hỏi tìm gì": coi là đã hỏi khi người dùng đã có sở thích hoặc đã bỏ qua (`prefs` / `prefsSkipped`), nên đóng modal giữa chừng thì lần sau vẫn hỏi lại.
+- Link đầu tab và wordmark trỏ về `#/home`, nên trang cuộc thi `#/` vào được qua link "Competition page" trên Home và nút quay lại ở sidebar.
+- Đăng ký đưa người dùng tới trang cuộc thi `#/` (bảng 3.3 dòng 3); đăng nhập tài khoản demo luôn tới `#/home`.
+- Khách vào lần đầu (chưa có hash) được chuyển tới `#/login`; `#/`, `#/kit`, `#/login`, `#/signup` vẫn mở được khi chưa đăng nhập.
+- Nút Reset demo giữ nguyên trạng thái đăng nhập. Helper thuần nằm ở `src/state/nav.js`.
 
 ## 0. Phạm vi đã chốt
 

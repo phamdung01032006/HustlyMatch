@@ -14,8 +14,9 @@ npm run build:single   # one self-contained HTML file → dist-single/index.html
 
 ## Demo path (about 3 minutes)
 
-1. **As Linh (student):** Find teammates → Find a team → answer the 3 questions (try "Try an example", then Apply all) → watch the analysis → swipe or press buttons. Interested on *Team Phoenix* gives an instant mutual match → Start the conversation.
-2. **Open Demo (bottom-right, or top-right on mobile) → switch to Quân (leader):** Find members → see the AI Team Gap → Discover → Interested on *Đặng Thùy Linh*.
+0. The app opens on **Sign in** (simulated: no real accounts). Pick a demo account (Linh or Quân), or **Sign up** to start as a brand-new student. You land on **Home**: your team, your matches, and a Find button.
+1. **As Linh (student):** Find (Home, top nav or bottom tab) → "I'm looking for a team" → answer the 3 questions (try "Try an example", then Apply all) → watch the analysis → swipe or press buttons. Interested on *Team Phoenix* gives an instant mutual match → Start the conversation.
+2. **Open Demo (bottom-right, or top-right on mobile) → switch to Quân (leader), or sign out and sign in as Quân:** Find → teammates → see the AI Team Gap → Discover → Interested on *Đặng Thùy Linh*.
 3. **Switch back to Linh:** Interested on *The Next Wave* → mutual match → ask for an invitation. As Quân, send the invitation. As Linh, accept. The app rechecks capacity, then shows Joined.
 4. **Demo → Simulate AI outage** to see the rule-based fallback. **Demo → Reset** to start over. **`#/kit`** shows the design system.
 
@@ -32,7 +33,7 @@ src/
   engine/matching.js    hard filter → skills to capabilities → two-way score → explain → rank
   state/                store (reducer + localStorage), server mode (remote.js), match actions, hash router
   components/           UI kit (ui.jsx) and MatchCard
-  screens/              Competition, Preferences, Analyzing, Discover, MyMatches, Connection, Kit, modals
+  screens/              Login, Signup, Home, Competition, Preferences, Analyzing, Discover, MyMatches, Connection, Kit, modals
   styles/               tokens.css (design tokens) and app.css
 docs/HANDOFF.md         creative direction, design system, coverage checklist, assumptions, limitations
 docs/MATCHING.md        proposed unsupervised matching algorithm for the backend (formulas, embeddings, evaluation)

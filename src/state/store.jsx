@@ -19,6 +19,7 @@ const blankArr = () => Object.fromEntries(PERSONAS.map((p) => [p, []]))
 
 export const initialState = () => ({
   persona: 'u-linh',
+  signedIn: false, // simulated sign-in (docs/LOGIN_FLOW_PLAN.md): browser-only, never sent to the server
   aiDown: false,
   prefs: blank(),
   prefsSkipped: { 'u-linh': false, 'u-quan': false },
@@ -37,15 +38,19 @@ export const initialState = () => ({
 const matchId = (userId, teamId) => `${userId}__${teamId}`
 const now = () => Date.now()
 
-function reducer(state, a) {
+export function reducer(state, a) {
   const P = a.persona || state.persona
   switch (a.type) {
     case 'hydrate':
       return a.state
-    case 'server': // the backend's state wins; persona, queue and view stay in the browser
+    case 'server': // the backend's state wins; persona, signedIn, queue and view stay in the browser
       return { ...state, ...a.state }
-    case 'reset':
-      return { ...initialState(), persona: state.persona }
+    case 'reset': // wipes the demo data; the person stays signed in or out
+      return { ...initialState(), persona: P, signedIn: state.signedIn }
+    case 'signIn':
+      return { ...state, signedIn: true, persona: a.persona || state.persona }
+    case 'signOut':
+      return { ...state, signedIn: false }
     case 'persona':
       return { ...state, persona: a.id }
     case 'aiDown':

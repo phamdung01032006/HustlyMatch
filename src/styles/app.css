@@ -1550,3 +1550,113 @@ main > :first-child { animation: rise 0.5s var(--ease-out) backwards; }
   .mc-specs > div { padding: 5px 8px; }
   .mc-specs dd { font-size: 11.5px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 }
+
+/* ==========================================================================
+   SIGN IN · SIGN UP · HOME · ACCOUNT MENUS  (docs/LOGIN_FLOW_PLAN.md)
+   ========================================================================== */
+.auth { display: flex; justify-content: center; }
+.auth__card { width: min(100%, 460px); display: grid; gap: 14px; overflow: hidden; align-content: start; }
+.auth__title { font: var(--t-h1); letter-spacing: -0.02em; }
+.auth__sub { color: var(--muted); }
+.auth__star, .auth__piece { position: absolute; width: 44px; height: 44px; pointer-events: none; }
+.auth__star { top: 16px; right: 18px; }
+.auth__piece { top: 58px; right: 70px; width: 30px; height: 30px; }
+.auth__form { display: grid; gap: 14px; }
+.auth__field { display: grid; gap: 6px; }
+.auth__err { font: 600 13px/1.4 var(--font-ui); color: var(--danger-fg); }
+.auth__demo-note { display: flex; gap: 8px; align-items: flex-start; font: var(--t-small); color: var(--muted); }
+.auth__demo-note svg { width: 15px; height: 15px; flex: none; margin-top: 1px; }
+.auth__or { display: flex; align-items: center; gap: 12px; margin-top: 4px; font: var(--t-label); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.auth__or::before, .auth__or::after { content: ''; flex: 1; border-top: 1.5px dashed currentColor; opacity: 0.5; }
+.auth__accounts { display: grid; gap: 10px; }
+.auth__acct { display: flex; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; background: var(--paper-50); color: var(--ink-950); border: var(--bw) solid var(--ink-950); border-radius: var(--r-md); transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast); }
+.auth__acct:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--ember-500); }
+.auth__acct:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.auth__acct b { display: block; font: 700 15px/1.2 var(--font-ui); }
+.auth__acct small { display: block; font: var(--t-small); color: var(--paper-600); }
+.auth__go { margin-left: auto; width: 18px; height: 18px; flex: none; }
+.auth__alt { font: var(--t-small); color: var(--muted); }
+.auth__alt .link { color: inherit; font-size: inherit; }
+
+.home { display: grid; gap: 16px; align-content: start; max-width: 880px; }
+.home__head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.home__title { font: var(--t-h1); letter-spacing: -0.02em; margin-top: 6px; }
+.hblock { display: grid; gap: 12px; align-content: start; overflow: hidden; }
+.hblock__bar { display: flex; align-items: center; gap: 10px; }
+.hblock__title { font: 800 24px/1.1 var(--font-display); letter-spacing: -0.02em; }
+.hblock__txt { font: var(--t-body); color: inherit; }
+.hblock .link { justify-self: start; color: inherit; }
+.hteam { display: grid; gap: 12px; }
+.hteam__top { display: flex; align-items: center; gap: 14px; }
+.hteam__who { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; font: 600 14px/1 var(--font-ui); }
+.hteam__who li { display: inline-flex; align-items: center; gap: 8px; }
+.hrounds { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font: var(--t-small); }
+.hrounds li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hrounds svg { width: 14px; height: 14px; flex: none; }
+.hrounds span { font: 500 12px/1 var(--font-mono); padding: 3px 6px; border: 1.5px solid currentColor; border-radius: 5px; }
+.hlist { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.hrow { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; color: inherit; background: var(--paper-50); border: 1.5px solid var(--ink-950); border-radius: var(--r-md); }
+button.hrow { cursor: pointer; transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast); }
+button.hrow:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--ember-500); }
+button.hrow:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.hrow--live { background: var(--sun); }
+.hrow__txt { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.hrow__txt b { font: 700 15px/1.2 var(--font-ui); overflow-wrap: anywhere; }
+.hrow__txt small { display: flex; align-items: center; gap: 5px; font: var(--t-small); }
+.hrow__txt small svg { width: 13px; height: 13px; flex: none; }
+.hrow__go { width: 18px; height: 18px; flex: none; }
+.hfind { grid-template-columns: minmax(0, 1fr); }
+.hfind__star { position: absolute; top: 16px; right: 18px; width: 40px; height: 40px; pointer-events: none; }
+.hmore { font: var(--t-small); color: var(--fg-muted); }
+.hmore .link { color: var(--fg); }
+
+/* Popovers: bell + account menu + "Me" sheet */
+.pop { position: relative; }
+.pop--bell .ibtn { position: relative; }
+.pop__dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--ember-500); border: 1.5px solid var(--ground); }
+.topnav__me { background: none; border: 0; padding: 0; cursor: pointer; }
+.topnav__chev { width: 14px; height: 14px; color: var(--fg-muted); }
+.pop__panel { position: absolute; right: 0; top: calc(100% + 10px); z-index: var(--z-nav); width: 240px; display: grid; gap: 6px; padding: 12px; background: var(--paper-100); color: var(--ink-950); border: var(--bw) solid var(--ink-950); border-radius: var(--r-md); box-shadow: 4px 4px 0 var(--ember-500); --muted: var(--paper-600); }
+.pop__panel--wide { width: min(340px, calc(100vw - 24px)); }
+.pop__panel--up { top: auto; bottom: calc(100% + 10px); right: 8px; }
+.pop__who { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 1.5px dashed var(--paper-300); }
+.pop__who b { display: block; font: 700 14px/1.2 var(--font-ui); }
+.pop__who small { display: block; font: var(--t-small); color: var(--muted); }
+.pop__item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 8px; background: none; border: 0; border-radius: var(--r-sm); font: 600 14px/1 var(--font-ui); color: inherit; text-decoration: none; text-align: left; cursor: pointer; }
+.pop__item svg { width: 16px; height: 16px; }
+.pop__item:hover { background: var(--paper-200); }
+.pop__list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; max-height: min(60dvh, 360px); overflow-y: auto; }
+.pop__ev { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 8px; border-radius: var(--r-sm); color: inherit; text-decoration: none; }
+.pop__ev:hover { background: var(--paper-200); }
+.pop__ev b { font: 700 14px/1.2 var(--font-ui); overflow-wrap: anywhere; }
+.pop__ev span { grid-column: 1; font: var(--t-small); }
+.pop__ev small { grid-column: 2; grid-row: 1; font: 500 11px/1.4 var(--font-mono); color: var(--muted); white-space: nowrap; }
+.pop__empty { font: var(--t-small); color: var(--muted); padding: 4px 2px; }
+.mtabs__me { position: relative; display: flex; }
+.mtabs__me .mtabs__item { flex: 1; background: none; border: 0; }
+button.mtabs__item { background: none; border: 0; font: 600 11.5px/1 var(--font-ui); }
+
+@media (max-width: 1099px) {
+  .mtabs { grid-template-columns: repeat(4, 1fr); }
+  .home { padding-bottom: 120px; }
+}
+@media (max-width: 767px) {
+  .home { gap: 12px; }
+  .home__title { font-size: 28px; }
+  .hblock { padding: 16px; }
+  .hblock__title { font-size: 21px; }
+  .auth__card { padding: 20px; }
+  .topnav__signup { display: none; }
+  .topnav__chev { display: none; }
+  .pop__panel { right: -8px; }
+  .pop__panel--up { right: 4px; width: min(240px, calc(100vw - 24px)); }
+}
+@media (max-width: 380px) {
+  .home__title { font-size: 24px; }
+  .hblock__title { font-size: 19px; }
+  .hrow { padding: 8px 10px; gap: 10px; }
+  .hrow .badge { display: none; }
+  .hteam__top { gap: 10px; }
+  .auth__acct { padding: 8px 10px; }
+  .auth__star, .auth__piece { display: none; }
+}

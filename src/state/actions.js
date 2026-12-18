@@ -3,7 +3,8 @@
 import { useCallback } from 'react'
 import { TEAMS, PEOPLE } from '../data/mock.js'
 import { given } from '../engine/matching.js'
-import { matchKey, pairOf, reciprocal, useStore, useUI } from './store.jsx'
+import { matchKey, navigate, pairOf, reciprocal, useStore, useUI } from './store.jsx'
+import { afterSignIn } from './nav.js'
 
 export function nameOf(persona, id) {
   return persona === 'u-quan' ? given(PEOPLE[id]) : TEAMS[id].name
@@ -78,4 +79,50 @@ export function useMatchActions() {
   }, [persona, dispatch, toast])
 
   return { interested, skip, save, withdraw, undo: () => dispatch({ type: 'undo' }) }
+}
+
+/**
+ * The one "Find" action (plan §3.5), shared by Home, the top nav, the bottom tabs and the competition page.
+ * First time: ask what to find (mode modal) → Preferences → Analyzing → Discover.
+ * Afterwards: straight to Discover, where the deck keeps its position.
+ */
+export function useStartFind() {
+  const { state } = useStore()
+  const { open, toast } = useUI()
+  const p = state.persona
+  const asked = !!state.prefs[p] || !!state.prefsSkipped[p]
+  return useCallback(() => {
+    if (!state.signedIn) { toast('Sign in to find your match.'); navigate('/login'); return }
+    if (asked) navigate('/match/discover')
+    else open({ type: 'mode' })
+  }, [state.signedIn, asked, open, toast])
+}
+
+/** Simulated account actions. Nothing here is a real account: see docs/LOGIN_FLOW_PLAN.md §0. */
+export function useAccount() {
+  const { state, dispatch } = useStore()
+  const { toast, close } = useUI()
+  return {
+    signIn: (persona, full = '') => {
+      dispatch({ type: 'signIn', persona })
+      close()
+      navigate(afterSignIn(full, { persona }))
+      toast(`Signed in as ${PEOPLE[persona].name} (demo)`)
+    },
+    signOut: () => {
+      dispatch({ type: 'signOut' })
+      close()
+      navigate('/login')
+      toast('Signed out')
+    },
+    // A "new" account is Linh with all demo data wiped (in server mode this also resets the server sandbox).
+    signUp: () => {
+      dispatch({ type: 'reset', persona: 'u-linh' })
+      dispatch({ type: 'signIn', persona: 'u-linh' })
+      close()
+      navigate('/')
+      toast('Account created (demo) — you\u2019re exploring as a new student')
+    },
+    signedIn: state.signedIn,
+  }
 }

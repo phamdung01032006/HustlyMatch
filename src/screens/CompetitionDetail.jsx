@@ -4,13 +4,14 @@ import { ArrowRight, ArrowUpRight, CalendarDays, List, Trophy, Users } from 'luc
 import { CAPS, COMPETITIONS } from '../data/mock.js'
 import { filterTeams, filterCandidates, needsOf } from '../engine/matching.js'
 import { navigate, useStore, useUI, matchesFor } from '../state/store.jsx'
+import { useStartFind } from '../state/actions.js'
 import { AvatarStack, Badge, Button, Label, Segmented, StickerPiece, StickerStar, Slots } from '../components/ui.jsx'
 
 const comp = COMPETITIONS.bic26
 
 export default function CompetitionDetail() {
   const { state, world } = useStore()
-  const { open, toast } = useUI()
+  const { toast } = useUI()
   const [tab, setTab] = useState('overview')
   const p = state.persona
   const hasPrefs = !!state.prefs[p] || state.prefsSkipped[p]
@@ -25,7 +26,7 @@ export default function CompetitionDetail() {
   const studentsLooking = filterCandidates('t-nextwave', world).eligible.length
   const active = matchesFor(state, p).filter((m) => ['matched', 'connecting', 'invited'].includes(m.status)).length
 
-  const start = () => (hasPrefs ? navigate('/match/discover') : open({ type: 'mode' }))
+  const start = useStartFind()
   const nw = world.teams['t-nextwave']
 
   return (

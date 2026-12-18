@@ -40,6 +40,8 @@ Live reference: open the prototype at `#/kit`, or use Demo panel → Design syst
 
 | ID | Screen | Route / surface | States |
 |---|---|---|---|
+| — | Sign in / Sign up (simulated, no real accounts) | `#/login`, `#/signup` | demo account buttons (Linh, Quân), any email + password signs in as Linh, sign-up resets the demo and signs in as a fresh Linh, `?next=` deep links |
+| — | Home | `#/home` | my team / matches / Find for Linh (no team), Quân (3/4) and a full team; bell lists recent match events; avatar menu and mobile "Me" sheet have Sign out |
 | SCR01 | Competition detail + Hustly Match CTA | `#/` | first visit, returning ("Continue matching") |
 | SCR02 | Matching mode | modal | find team / find members; blocked with a reason (no team, already in a team, team full) |
 | SCR03 | Preferences | `#/match/preferences` | imported profile, validation error, "Skip for now", note parsing → "AI picked up" |
@@ -53,6 +55,8 @@ Live reference: open the prototype at `#/kit`, or use Demo panel → Design syst
 | SCR11 | Connection / next step | `#/match/connect/:id` | conversation starter (tone, copy, regenerate), discussion checklist, contact consent, invitation request/send, recheck, joined, ended, expired |
 | SCR12 | Empty / error | Discover | caught up, no results, team full, already joined, AI outage, team just filled (Byte Brigade) |
 | SCR13 | Edit preferences | `#/match/preferences/edit` | update/cancel, re-ranks the queue |
+
+Signed-out visitors can open `#/`, `#/kit`, `#/login` and `#/signup`; `#/home` and `#/match/*` redirect to `#/login?next=…`. The Find button is one shared action (`useStartFind`): the first time it asks what to find (SCR02) then Preferences, afterwards it goes straight to Discover. Bottom tabs on phones: Home · Find · Matches · Me.
 
 Responsive layout is checked at 1440, 1280, 768 and 390. At ≤1099px the sidebar becomes a bottom tab bar. At ≤899px the insights panel collapses into the card. On mobile, the action dock stays above the tab bar. Phones (≤767px, with extra rules at ≤380px) get a compact layout so each screen fits one viewport: see `docs/MOBILE_UI.md`.
 
