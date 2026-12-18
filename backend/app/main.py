@@ -68,6 +68,13 @@ def ctx(x_demo_session: str = Header(...), x_user_id: str = Header("u-linh"), co
 
 
 # --- Read ---------------------------------------------------------------------------------------
+@app.get("/")
+def root():
+    """This is the API, not the web app. The app is the separate static site (hustly-match)."""
+    return {"service": "Hustly Match API", "status": "ok", "health": "/api/health", "docs": "/docs",
+            "note": "Open the hustly-match static site for the web app; this service only serves /api/*."}
+
+
 @app.get("/api/health")
 def health():
     meta = E.SKILL_CAPS["_meta"]

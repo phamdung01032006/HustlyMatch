@@ -25,6 +25,10 @@ def interested(client, pid, persona="u-linh", **kw):
     return r.json()
 
 
+def test_root_explains_itself(client):
+    assert client.get("/").json()["health"] == "/api/health"
+
+
 def test_health(client):
     body = client.get("/api/health").json()
     assert body["ok"] and body["model"].startswith("Qwen/")
