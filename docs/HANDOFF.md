@@ -54,7 +54,7 @@ Live reference: open the prototype at `#/kit`, or use Demo panel → Design syst
 | SCR12 | Empty / error | Discover | caught up, no results, team full, already joined, AI outage, team just filled (Byte Brigade) |
 | SCR13 | Edit preferences | `#/match/preferences/edit` | update/cancel, re-ranks the queue |
 
-Responsive layout is checked at 1440, 1280, 768 and 390. At ≤1099px the sidebar becomes a bottom tab bar. At ≤899px the insights panel collapses into the card. On mobile, the action dock stays above the tab bar.
+Responsive layout is checked at 1440, 1280, 768 and 390. At ≤1099px the sidebar becomes a bottom tab bar. At ≤899px the insights panel collapses into the card. On mobile, the action dock stays above the tab bar. Phones (≤767px, with extra rules at ≤380px) get a compact layout so each screen fits one viewport: see `docs/MOBILE_UI.md`.
 
 ## 4. Requirements → screen coverage
 
