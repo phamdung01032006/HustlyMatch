@@ -31,7 +31,7 @@ Nhánh làm việc: `feature/backend`.
 | 9 | Frontend: chế độ gọi API (`VITE_API_URL`) | ✅ Xong |
 | 10 | Build, chạy thử toàn bộ | ✅ Xong (chưa bấm thử bằng mắt trên trình duyệt) |
 | 11 | Deploy GitHub Pages (nhánh `gh-pages`) | 🟡 Đã đẩy nhánh, chờ chủ repo bật Pages |
-| 12 | Deploy đầy đủ lên Render (API + frontend chế độ server) bằng `render.yaml` | 🟡 File Blueprint xong, chờ tạo trên dashboard Render |
+| 12 | Deploy đầy đủ lên Render (API + frontend chế độ server) bằng `render.yaml` | ✅ Xong: https://hustly-match.onrender.com |
 
 ## Nhật ký
 
@@ -47,6 +47,8 @@ Nhánh làm việc: `feature/backend`.
 - **18/12** — Chạy thử: build chế độ server, chạy backend thật, script Node dùng chính `remote.js` đi hết luồng (đặt lại phiên, lưu sở thích, xếp hạng, bỏ qua/hoàn tác, Byte hết chỗ, Linh ↔ Quân match thật, xin lời mời, mời, vào đội, chặn chuyển trạng thái sai, feedback, AI hỏng). Tất cả qua. Chưa bấm thử bằng mắt trên trình duyệt.
 - **18/12** — Commit `cf3278f`, đẩy nhánh `feature/backend`. Build bản Pages (`--base=/HustlyMatch/`, chế độ trình duyệt) và đẩy lên nhánh `gh-pages`. Thử bật Pages qua API thì bị từ chối (không có quyền admin).
 - **18/12** — Bỏ ý định deploy lên Vercel (SQLite không giữ được dữ liệu trên serverless). Thêm `render.yaml`: service `hustly-match-api` (Python, thư mục `backend/`, health check `/api/health`) và static site `hustly-match` build với `VITE_API_URL` lấy từ host của API. `remote.js` tự thêm `https://` khi chỉ nhận tên host. Đã thử cài riêng `requirements.txt` vào venv mới rồi chạy server: hoạt động.
+- **18/12** — Gộp `feature/backend` vào `main` (fast-forward, không có commit gộp). Deploy Render bằng Blueprint. Lỗi: `fromService … property: host` cho ra tên host nội bộ `hustly-match-api`, trình duyệt không gọi được. Đã sửa `render.yaml` để ghi thẳng URL public, và đặt `VITE_API_URL` cho static site qua Render MCP. Chạy lại cả 13 bước của luồng demo trên API thật: tất cả qua. Thêm route `/` cho API để mở link API không còn báo `Not Found`.
+- **Link:** web app https://hustly-match.onrender.com · API https://hustly-match-api.onrender.com (`/api/health`, `/docs`).
 
 ## API
 
