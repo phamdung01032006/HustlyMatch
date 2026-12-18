@@ -3,7 +3,7 @@ import { FbProfileLine, contactOf, fbAccess } from '../components/Facebook.jsx'
 import { motion, useReducedMotion } from 'motion/react'
 import { AlertTriangle, ArrowLeft, ArrowRight, Bookmark, BookmarkCheck, Check, CircleHelp, Compass, ExternalLink, FileText, MessageSquare, Puzzle, Search, ThumbsDown, ThumbsUp, X, Lock, Plus, ArrowRightLeft } from 'lucide-react'
 import { CAPS, COMPETITIONS, GOALS, PEOPLE, ROLES, TEAMS, TIMES } from '../data/mock.js'
-import { given, scorePair, teamGap } from '../engine/matching.js'
+import { given, rolesOf, scorePair, teamGap } from '../engine/matching.js'
 import { navigate, useStore, useUI, matchKey } from '../state/store.jsx'
 import { useMatchActions, nameOf } from '../state/actions.js'
 import { Avatar, Badge, Button, CapChip, ChoiceTile, Chip, Drawer, Label, Meter, Modal, ScoreTile, SimTag, Slots, StickerBurst, StickerStar, cx } from '../components/ui.jsx'
@@ -291,7 +291,7 @@ function ProfileModal({ open, id, onClose }) {
               <div className="chips">{e.skills.map((s) => <Chip key={s}>{s}</Chip>)}</div>
               <h3 className="sec-title">Matching preferences</h3>
               <dl className="specs specs--paper">
-                <div><dt>Wants to be</dt><dd>{e.role ? ROLES[e.role].label : <i className="unset">Not set</i>}</dd></div>
+                <div><dt>Wants to be</dt><dd>{rolesOf(e).length ? rolesOf(e).map((r) => ROLES[r].label).join(', ') : <i className="unset">Not set</i>}</dd></div>
                 <div><dt>Goal</dt><dd>{e.goal ? GOALS[e.goal].short : <i className="unset">Not set</i>}</dd></div>
                 <div><dt>Time / week</dt><dd>{e.time ? TIMES[e.time].label : <i className="unset">Not set</i>}</dd></div>
               </dl>

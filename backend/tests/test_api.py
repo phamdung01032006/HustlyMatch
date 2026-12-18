@@ -219,3 +219,13 @@ def test_state_matches_local_reducer_shape_after_join(client):
     """The snapshot is what the frontend's local reducer would hold: only overrides of the seed."""
     s = client.get("/api/state", headers=H(session=uuid.uuid4().hex)).json()
     assert s["recruiting"] == {} and s["closedReason"] == {}
+
+
+def test_candidate_can_pick_several_roles(client):
+    prefs = {"role": ["marketing", "data-analyst", "marketing"], "goal": "learn", "time": "2-5", "note": ""}
+    s = client.put("/api/me/preferences", json={"prefs": prefs, "skipped": False}, headers=H()).json()["state"]
+    assert s["prefs"]["u-linh"]["role"] == ["marketing", "data-analyst"]  # duplicates dropped, order kept
+    too_many = {"role": ["marketing", "data-analyst", "designer", "finance"]}
+    assert client.put("/api/me/preferences", json={"prefs": too_many}, headers=H()).status_code == 422
+    assert client.put("/api/me/preferences", json={"prefs": {"role": ["wizard"]}}, headers=H()).status_code == 422
+    assert client.put("/api/me/preferences", json={"prefs": {"role": ["designer"]}}, headers=H("u-quan")).status_code == 422

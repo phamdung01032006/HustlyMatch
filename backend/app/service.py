@@ -110,13 +110,23 @@ def world_of(con, session) -> dict:
 
 # --- Preferences ------------------------------------------------------------------------------
 PREF_KEYS = {"role", "goal", "time", "meeting", "note", "traits"}
+MAX_ROLES = 3
 
 
 def set_prefs(con, session, persona, prefs: dict | None, skipped: bool):
     if prefs is not None:
         prefs = {k: v for k, v in prefs.items() if k in PREF_KEYS}
-        if prefs.get("role") is not None and prefs["role"] not in E.ROLES:
-            raise Problem(422, "bad_role", f"Unknown role {prefs['role']!r}")
+        role = prefs.get("role")
+        if isinstance(role, list):  # candidates may pick up to MAX_ROLES roles; leaders recruit for one
+            if persona in LEADER_TEAM:
+                raise Problem(422, "bad_role", "A leader recruits for one role")
+            role = list(dict.fromkeys(role))
+            if len(role) > MAX_ROLES:
+                raise Problem(422, "bad_role", f"Pick at most {MAX_ROLES} roles")
+            prefs["role"] = role
+        for r in role if isinstance(role, list) else [role] if role is not None else []:
+            if not isinstance(r, str) or r not in E.ROLES:
+                raise Problem(422, "bad_role", f"Unknown role {r!r}")
         if prefs.get("goal") is not None and prefs["goal"] not in E.GOALS:
             raise Problem(422, "bad_goal", f"Unknown goal {prefs['goal']!r}")
         if prefs.get("time") is not None and prefs["time"] not in E.TIMES:

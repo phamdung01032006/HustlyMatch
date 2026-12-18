@@ -130,6 +130,7 @@ Nhờ vậy, một ứng viên giỏi marketing không được điểm cao khi 
 **Vai trò.** Có hai chiều:
 - `role_team`: vai trò ứng viên muốn so với vai trò đội cần. Giữ ma trận hiện tại: trùng = 1, chồng lấn năng lực = 0.7, khác = 0.3.
 - `role_user`: đội có chỗ cho vai trò ứng viên muốn không. Tính là `cos(vec(role_user), n)`.
+- **Ứng viên chọn nhiều vai trò** (tối đa 3, cập nhật 18/12): tính hai điểm trên cho **từng** vai trò rồi lấy **cao nhất**, `role_team = max_r role_team(r)` và `role_user = max_r cos(vec(r), n)`. Lý do: người chọn "Data hoặc Research" sẵn sàng nhận bất kỳ vai nào trong đó, nên đội chỉ cần khớp một vai. Không lấy trung bình, vì như thế người linh hoạt bị trừ điểm. Giới hạn 3 vai để không ai chọn hết cho điểm luôn cao; dù vậy phần kỹ năng (40%) vẫn dựa trên bằng chứng trong hồ sơ nên không thể "ăn gian". Không đổi embedding: vai trò là bộ năng lực cố định trong `ROLES`, embedding chỉ dùng cho kỹ năng → năng lực. Trưởng nhóm vẫn tuyển **một** vai.
 
 **Mục tiêu.** Dùng ma trận `GOAL_FIT` hiện tại. Tiêu chí này đối xứng nên dùng chung cho cả hai chiều.
 

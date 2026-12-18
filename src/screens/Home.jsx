@@ -1,7 +1,7 @@
 // Competition home after sign-in (docs/LOGIN_FLOW_PLAN.md §3.4): my team · matches · find more.
 import { ArrowRight, CalendarDays, Clock, Search, Sparkles } from 'lucide-react'
 import { CAPS, COMPETITIONS, PEOPLE, ROLES, TEAMS } from '../data/mock.js'
-import { filterCandidates, filterTeams, given, teamGap } from '../engine/matching.js'
+import { filterCandidates, filterTeams, given, rolesOf, teamGap } from '../engine/matching.js'
 import { navigate, useStore, useUI, matchesFor, otherSideId } from '../state/store.jsx'
 import { daysUntil } from '../state/nav.js'
 import { useStartFind } from '../state/actions.js'
@@ -61,7 +61,7 @@ export default function Home() {
           <div className="hteam">
             <h2 className="hblock__title">You don't have a team yet.</h2>
             <p className="hblock__txt">
-              {state.prefs[p]?.role ? <>You're looking as <b>{ROLES[state.prefs[p].role]?.label || 'a teammate'}</b>. </> : 'Tell us the role you bring when you press Find. '}
+              {rolesOf(state.prefs[p]).length ? <>You're looking as <b>{rolesOf(state.prefs[p]).map((r) => ROLES[r].label).join(' / ')}</b>. </> : 'Tell us the role you bring when you press Find. '}
               Teams of {comp.teamSize[0]}–{comp.teamSize[1]} are formed before {comp.deadline}.
             </p>
           </div>

@@ -173,6 +173,19 @@ export function needWeights(team, world, tc = teamCaps(team, world)) {
   return n
 }
 
+/** A candidate's wanted roles as a list: `role` may be one key, a list of keys (multi-select), or empty. */
+export const rolesOf = (p) => (Array.isArray(p?.role) ? p.role : p?.role ? [p.role] : []).filter((r) => ROLES[r])
+const roleLabels = (rs, sep = ', ') => rs.map((r) => ROLES[r].label).join(sep)
+
+/** Role fit for one wanted role: exact = 1, shares a needed capability = 0.7, otherwise 0.3 (0.35 if the team named no role). */
+function roleFit(r, team, needs) {
+  const overlaps = ROLES[r].caps.some((c) => needs.includes(c))
+  if (!team.needRole) return { value: overlaps ? 0.7 : 0.35, note: 'Team named no role — compared with its “Looking for” tags' }
+  if (r === team.needRole) return { value: 1, note: '' }
+  if (overlaps) return { value: 0.7, note: `${ROLES[r].label} overlaps with the ${ROLES[team.needRole].label} role` }
+  return { value: 0.3, note: `${ROLES[r].label} ≠ ${ROLES[team.needRole].label}` }
+}
+
 /** Cosine between a role's capabilities (as a 0/1 vector) and the need weights. */
 function roleNeedCos(roleKey, n) {
   const caps = ROLES[roleKey].caps
@@ -251,16 +264,13 @@ export function scorePair(userId, teamId, world, perspective = 'user', opts = {}
   const novelty = userStrong.length ? userStrong.filter((c) => !(tc[c]?.w >= 0.6)).length / userStrong.length : 0
   const skill = clamp01(0.75 * gain + 0.25 * novelty)
 
-  // 2 · Role fit (20%)
+  // 2 · Role fit (20%). A candidate may pick several roles: each is scored, the best one counts.
+  const uRoles = rolesOf(user)
   let role = null
   let roleNote = ''
-  if (user.role && team.needRole) {
-    if (user.role === team.needRole) role = 1
-    else if (ROLES[user.role].caps.some((c) => needs.includes(c))) { role = 0.7; roleNote = `${ROLES[user.role].label} overlaps with the ${ROLES[team.needRole].label} role` }
-    else { role = 0.3; roleNote = `${ROLES[user.role].label} ≠ ${ROLES[team.needRole].label}` }
-  } else if (user.role && !team.needRole) {
-    role = ROLES[user.role].caps.some((c) => needs.includes(c)) ? 0.7 : 0.35
-    roleNote = 'Team named no role — compared with its “Looking for” tags'
+  for (const r of uRoles) {
+    const f = roleFit(r, team, needs)
+    if (role === null || f.value > role) { role = f.value; roleNote = f.note }
   }
 
   // 3 · Goal (20%) · 4 · Time (15%) — null when either side hasn't said (BR11: flag, don't penalise)
@@ -277,7 +287,7 @@ export function scorePair(userId, teamId, world, perspective = 'user', opts = {}
   const b = weightedKnown(criteria)
 
   // a = how well the team fits the candidate: role on offer, goal, hours (§5.2)
-  const roleUser = user.role ? roleNeedCos(user.role, n) : null
+  const roleUser = uRoles.length ? Math.max(...uRoles.map((r) => roleNeedCos(r, n))) : null
   const criteriaA = [
     { key: 'roleUser', label: 'Role on offer', weight: 0.35, value: roleUser },
     { key: 'goal', label: 'Shared goal', weight: 0.35, value: goal },
@@ -334,7 +344,7 @@ export function scorePair(userId, teamId, world, perspective = 'user', opts = {}
     missing.push('Weekly time')
   } else if (time < 1) discuss.push({ kind: 'mismatch', text: `${isUser ? 'They expect' : 'You expect'} ${TIMES[team.time].label}/week; ${isUser ? 'you said' : `${given(user)} said`} ${TIMES[user.time].label}. Agree on workload early.` })
   if (role !== null && role < 1 && roleNote) discuss.push({ kind: 'mismatch', text: `${roleNote}. Clarify who does what.` })
-  else if (roleUser !== null && roleUser < 0.5) discuss.push({ kind: 'mismatch', text: isUser ? `${team.name} mostly needs ${listCaps(needs)}; the ${ROLES[user.role].label} role you want isn't its focus.` : `${given(user)} wants to work as ${ROLES[user.role].label}, which isn't what your team needs most.` })
+  else if (roleUser !== null && roleUser < 0.5) discuss.push({ kind: 'mismatch', text: isUser ? `${team.name} mostly needs ${listCaps(needs)}; ${uRoles.length > 1 ? `none of the roles you want (${roleLabels(uRoles, ', ')}) is` : `the ${roleLabels(uRoles)} role you want isn't`} its focus.` : `${given(user)} wants to work as ${roleLabels(uRoles, ' or ')}, which isn't what your team needs most.` })
   if (!team.meeting) {
     discuss.push({ kind: 'unknown', text: isUser ? `${team.name} hasn't specified its meeting schedule. Confirm it before joining.` : "You haven't set a meeting schedule — candidates will ask." })
     missing.push('Meeting schedule')
@@ -343,7 +353,7 @@ export function scorePair(userId, teamId, world, perspective = 'user', opts = {}
     if (user.projects?.length) discuss.push({ kind: 'exp', text: `${isUser ? 'Your' : 'Their'} first competition — ${isUser ? 'your' : 'their'} ${user.projects[0].kind.toLowerCase()} (“${user.projects[0].title}”) shows relevant work.` })
     else { discuss.push({ kind: 'unknown', text: `No projects or competitions listed — not scored down, but worth asking about.` }); missing.push('Projects / experience') }
   }
-  if (!user.role) missing.push('Preferred role')
+  if (!uRoles.length) missing.push('Preferred role')
   if (!user.cv) missing.push('CV')
 
   const level = levelOf(score)

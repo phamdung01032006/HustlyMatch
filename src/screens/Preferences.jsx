@@ -2,13 +2,14 @@
 import { useMemo, useState } from 'react'
 import { ArrowRight, ExternalLink, GraduationCap, Rocket, Trophy, Wand2, Check, ArrowLeft } from 'lucide-react'
 import { CAPS, GOALS, ROLES, TIMES, PEOPLE } from '../data/mock.js'
-import { parseNote, teamGap } from '../engine/matching.js'
+import { parseNote, rolesOf, teamGap } from '../engine/matching.js'
 import { navigate, useStore, useUI } from '../state/store.jsx'
 import { Avatar, Badge, Button, ChoiceTile, Chip, Label, Segmented, SimTag, Slots, StickerPiece } from '../components/ui.jsx'
 import { GapStatus } from './ModalHost.jsx'
 
 const GOAL_ICON = { learn: GraduationCap, prize: Trophy, product: Rocket }
 const EXAMPLE = 'Mình biết phân tích dữ liệu nhưng chưa có nhiều kinh nghiệm thi. Mình muốn tìm đội nghiêm túc, thân thiện và có thể dành khoảng 8 tiếng mỗi tuần.'
+const MAX_ROLES = 3 // a candidate may pick several roles; the engine scores each and keeps the best
 const EXAMPLE_LEAD = 'We want someone serious who can handle data and customer research. We meet online, about 8 hours a week.'
 
 export default function Preferences({ edit }) {
@@ -21,16 +22,29 @@ export default function Preferences({ edit }) {
   const existing = state.prefs[persona]
   const defaults = isLeader
     ? { role: null, goal: null, time: null, meeting: '', note: '' }
-    : { role: null, goal: null, time: null, note: '' }
-  const [f, setF] = useState(existing || defaults)
+    : { role: [], goal: null, time: null, note: '' }
+  // Candidates keep a list of roles; older saved prefs may hold a single role.
+  const [f, setF] = useState(existing ? (isLeader ? existing : { ...existing, role: rolesOf(existing) }) : defaults)
   const [error, setError] = useState(null)
   const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setError(null) }
   const parsed = useMemo(() => parseNote(f.note), [f.note])
   const gap = isLeader ? teamGap('t-nextwave', world) : null
-  const differs = parsed.hits.filter((h) => f[h.field] !== parsed[h.field])
+  const applied = (h) => (h.field === 'role' && !isLeader ? f.role.includes(parsed.role) : f[h.field] === parsed[h.field])
+  const withHit = (x, h) => (h.field === 'role' && !isLeader
+    ? (x.role.includes(parsed.role) || x.role.length >= MAX_ROLES ? x : { ...x, role: [...x.role, parsed.role] })
+    : { ...x, [h.field]: parsed[h.field] })
+  const differs = parsed.hits.filter((h) => !applied(h))
+  const hasRole = isLeader ? !!f.role : f.role.length > 0
+  const roleOn = (k) => (isLeader ? f.role === k : f.role.includes(k))
+  const toggleRole = (k) => {
+    if (isLeader) return set('role', f.role === k ? null : k)
+    if (f.role.includes(k)) return set('role', f.role.filter((r) => r !== k))
+    if (f.role.length >= MAX_ROLES) return toast(`Pick up to ${MAX_ROLES} roles — remove one first.`)
+    set('role', [...f.role, k])
+  }
 
   const submit = () => {
-    if (!f.role && !f.goal && !f.time && !f.note.trim()) {
+    if (!hasRole && !f.goal && !f.time && !f.note.trim()) {
       setError('Answer at least one question — or choose “Skip for now”.')
       document.getElementById('pref-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       return
@@ -108,10 +122,10 @@ export default function Preferences({ edit }) {
 
       <form id="pref-form" className="slab slab--paper prefs__form" onSubmit={(e) => { e.preventDefault(); submit() }} noValidate>
         <fieldset className="q">
-          <legend><span className="q__n">01</span>{Q.role}</legend>
-          <div className="role-grid" role="radiogroup" aria-label={Q.role}>
+          <legend><span className="q__n">01</span>{Q.role}{!isLeader && <span className="opt"> Pick up to {MAX_ROLES}</span>}</legend>
+          <div className="role-grid" role={isLeader ? 'radiogroup' : 'group'} aria-label={Q.role}>
             {Object.entries(ROLES).map(([k, r]) => (
-              <button type="button" key={k} role="radio" aria-checked={f.role === k} className={`role ${f.role === k ? 'is-on' : ''}`} onClick={() => set('role', f.role === k ? null : k)}>
+              <button type="button" key={k} role={isLeader ? 'radio' : 'checkbox'} aria-checked={roleOn(k)} className={`role ${roleOn(k) ? 'is-on' : ''}`} onClick={() => toggleRole(k)}>
                 {r.label}
                 {isLeader && gap.suggestedRole === k && <span className="role__ai">AI pick</span>}
               </button>
@@ -154,12 +168,12 @@ export default function Preferences({ edit }) {
                     <span className="extract__phrase">“{h.phrase}”</span>
                     <ArrowRight aria-hidden />
                     <b>{h.label}</b>
-                    {f[h.field] === parsed[h.field] ? <Badge tone="success">Applied</Badge> : <button type="button" className="link link--sm" onClick={() => set(h.field, parsed[h.field])}>Apply</button>}
+                    {applied(h) ? <Badge tone="success">Applied</Badge> : <button type="button" className="link link--sm" onClick={() => { setF((x) => withHit(x, h)); setError(null) }}>Apply</button>}
                   </li>
                 ))}
               </ul>
               {parsed.traits?.length > 0 && <div className="chips">{parsed.traits.map((t) => <Chip key={t} tone="ghost">{t}</Chip>)}</div>}
-              {differs.length > 1 && <Button type="button" size="sm" variant="secondary" icon={Wand2} onClick={() => setF((x) => ({ ...x, ...Object.fromEntries(differs.map((h) => [h.field, parsed[h.field]])) }))}>Apply all</Button>}
+              {differs.length > 1 && <Button type="button" size="sm" variant="secondary" icon={Wand2} onClick={() => setF((x) => differs.reduce(withHit, x))}>Apply all</Button>}
             </div>
           )}
         </div>

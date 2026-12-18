@@ -58,6 +58,7 @@ Tổng số test backend: 869 (engine, so sánh JS ↔ Python, API), chạy kho�
 - **Link:** web app https://hustly-match.onrender.com · API https://hustly-match-api.onrender.com (`/api/health`, `/docs`).
 - **18/12** — Có thử làm tài khoản thật trên backend (băm mật khẩu, token, Postgres). Sau đó dừng lại vì `LOGIN_FLOW_PLAN.md` chốt chỉ làm đăng nhập giả lập. Code không đưa vào repo; hướng đi ghi ở `LOGIN.md` §7.
 - **18/12** — Thêm `docs/DATA.md` (dữ liệu demo) và `docs/LOGIN.md` (trang đăng nhập đã làm).
+- **18/12** — Câu "What role would you like to take?" cho phép chọn nhiều vai trò (tối đa 3). Engine JS và Python tính điểm vai trò cho từng vai rồi lấy cao nhất (`MATCHING.md` §5). Embedding không đổi. API nhận `role` là danh sách (bỏ trùng, tối đa 3, trưởng nhóm chỉ một vai). Thêm kịch bản `linhMultiRole` vào test so sánh JS ↔ Python, thêm test engine và API; tổng 874 test. Chưa bấm thử trên trình duyệt.
 
 ## API
 

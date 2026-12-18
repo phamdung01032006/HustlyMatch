@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, Check, CircleHelp, Info } from 'lucide-react'
 import { CAPS, GOALS, ROLES, TIMES } from '../data/mock.js'
-import { teamGap } from '../engine/matching.js'
+import { rolesOf, teamGap } from '../engine/matching.js'
 import { Badge, CapChip, Chip, Label, Slots, cx } from './ui.jsx'
 
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -99,7 +99,7 @@ export default function MatchCard({ result, world, persona, onDetails, onProfile
             </div>
             <div>
               <Label>Wants to be</Label>
-              <div className="chips">{e.role ? <Chip tone="need">{ROLES[e.role].label}</Chip> : <Chip tone="ghost" icon={CircleHelp}>Not set</Chip>}</div>
+              <div className="chips">{rolesOf(e).length ? rolesOf(e).map((r) => <Chip key={r} tone="need">{ROLES[r].label}</Chip>) : <Chip tone="ghost" icon={CircleHelp}>Not set</Chip>}</div>
             </div>
           </>
         ) : (

@@ -138,3 +138,31 @@ def test_team_gap_next_wave():
 def test_parse_note_vietnamese():
     out = E.parse_note("Mình muốn tìm đội nghiêm túc, có thể dành khoảng 8 tiếng mỗi tuần.")
     assert out["goal"] == "prize" and out["time"] == "6-10"
+
+
+# --- Several wanted roles (multi-select) ---------------------------------------------------------
+def _linh_with(role):
+    return E.build_world({"prefs": {"u-linh": {"role": role, "goal": "learn", "time": "2-5", "note": ""}}})
+
+
+def test_multi_role_scores_like_its_best_role():
+    """Each role is scored on its own and the best one counts, so a list never scores below any of its roles."""
+    roles = ["marketing", "data-analyst", "designer"]
+    for tid in ["t-phoenix", "t-nextwave", "t-byte", "t-g001", "t-g002", "t-g003"]:
+        multi = E.score_pair("u-linh", tid, _linh_with(roles), "user")
+        singles = [E.score_pair("u-linh", tid, _linh_with(r), "user") for r in roles]
+        val = lambda res, k: next(c["value"] for c in res["criteria"] + res["criteriaA"] if c["key"] == k)  # noqa: E731
+        assert val(multi, "role") == max(val(s, "role") for s in singles), tid
+        assert val(multi, "roleUser") == max(val(s, "roleUser") for s in singles), tid
+        assert multi["score"] >= max(s["score"] for s in singles) - 1, tid  # role terms are maxed; rounding only
+
+
+def test_single_role_list_equals_plain_role():
+    one = E.score_pair("u-linh", "t-phoenix", _linh_with(["marketing"]), "user")
+    plain = E.score_pair("u-linh", "t-phoenix", _linh_with("marketing"), "user")
+    assert one == plain
+
+
+def test_empty_role_list_means_role_unknown():
+    res = E.score_pair("u-linh", "t-phoenix", _linh_with([]), "user")
+    assert "role" in res["unknowns"] and "Preferred role" in res["missing"]

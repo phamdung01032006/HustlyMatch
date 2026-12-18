@@ -13,6 +13,7 @@ export const SCENARIOS = {
   aiDown: { aiDown: true },
   linhSkipped: { prefsSkipped: { 'u-linh': true } },
   linhCustom: { prefs: { 'u-linh': { role: 'marketing', goal: 'learn', time: '2-5', note: '' } } },
+  linhMultiRole: { prefs: { 'u-linh': { role: ['marketing', 'data-analyst', 'designer'], goal: 'learn', time: '2-5', note: '' } } },
   quanCustom: { prefs: { 'u-quan': { role: 'designer', goal: 'product', time: '10+', meeting: 'Sunday · online', note: '' } } },
   quanPartial: { prefs: { 'u-quan': { role: null, goal: null, time: null, meeting: '', note: '' } } },
   joined: { members: { 't-phoenix': ['u-thutrang', 'u-thanhhang', 'u-linh'] }, recruiting: { 't-byte': false }, closedReason: { 't-byte': 'filled' } },

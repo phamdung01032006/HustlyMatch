@@ -242,6 +242,30 @@ def need_weights(team: dict, world: dict, tc: dict | None = None) -> dict:
     return n
 
 
+def roles_of(p: dict) -> list:
+    """A candidate's wanted roles as a list: `role` may be one key, a list of keys (multi-select), or empty."""
+    r = p.get("role")
+    rs = r if isinstance(r, list) else [r] if r else []
+    return [x for x in rs if x in ROLES]
+
+
+def role_labels(rs: list, sep: str = ", ") -> str:
+    return sep.join(ROLES[r]["label"] for r in rs)
+
+
+def role_fit(r: str, team: dict, needs: list):
+    """Role fit for one wanted role: exact = 1, shares a needed capability = 0.7, otherwise 0.3 (0.35 if the team named no role)."""
+    overlaps = any(c in needs for c in ROLES[r]["caps"])
+    t_role = team.get("needRole")
+    if not t_role:
+        return (0.7 if overlaps else 0.35), "Team named no role — compared with its “Looking for” tags"
+    if r == t_role:
+        return 1, ""
+    if overlaps:
+        return 0.7, f"{ROLES[r]['label']} overlaps with the {ROLES[t_role]['label']} role"
+    return 0.3, f"{ROLES[r]['label']} ≠ {ROLES[t_role]['label']}"
+
+
 def role_need_cos(role_key: str, n: dict) -> float:
     caps = ROLES[role_key]["caps"]
     dot = 0
@@ -340,21 +364,13 @@ def score_pair(user_id: str, team_id: str, world: dict, perspective: str = "user
     novelty = len([c for c in user_strong if not (tcw(c) >= 0.6)]) / len(user_strong) if user_strong else 0
     skill = clamp01(0.75 * gain + 0.25 * novelty)
 
-    # 2 · Role fit (20%)
+    # 2 · Role fit (20%). A candidate may pick several roles: each is scored, the best one counts.
+    u_roles, t_role = roles_of(user), team.get("needRole")
     role, role_note = None, ""
-    u_role, t_role = user.get("role"), team.get("needRole")
-    if u_role and t_role:
-        if u_role == t_role:
-            role = 1
-        elif any(c in needs for c in ROLES[u_role]["caps"]):
-            role = 0.7
-            role_note = f"{ROLES[u_role]['label']} overlaps with the {ROLES[t_role]['label']} role"
-        else:
-            role = 0.3
-            role_note = f"{ROLES[u_role]['label']} ≠ {ROLES[t_role]['label']}"
-    elif u_role and not t_role:
-        role = 0.7 if any(c in needs for c in ROLES[u_role]["caps"]) else 0.35
-        role_note = "Team named no role — compared with its “Looking for” tags"
+    for r in u_roles:
+        value, note = role_fit(r, team, needs)
+        if role is None or value > role:
+            role, role_note = value, note
 
     # 3 · Goal (20%) · 4 · Time (15%): None when either side hasn't said (BR11)
     goal = GOAL_FIT[user["goal"]][team["goal"]] if user.get("goal") and team.get("goal") else None
@@ -368,7 +384,7 @@ def score_pair(user_id: str, team_id: str, world: dict, perspective: str = "user
     criteria = [{**w, "value": values[w["key"]]} for w in WEIGHTS]
     b = weighted_known(criteria)
 
-    role_user = role_need_cos(u_role, n) if u_role else None
+    role_user = max(role_need_cos(r, n) for r in u_roles) if u_roles else None
     criteria_a = [
         {"key": "roleUser", "label": "Role on offer", "weight": 0.35, "value": role_user},
         {"key": "goal", "label": "Shared goal", "weight": 0.35, "value": goal},
@@ -435,7 +451,7 @@ def score_pair(user_id: str, team_id: str, world: dict, perspective: str = "user
     if role is not None and role < 1 and role_note:
         discuss.append({"kind": "mismatch", "text": f"{role_note}. Clarify who does what."})
     elif role_user is not None and role_user < 0.5:
-        discuss.append({"kind": "mismatch", "text": f"{team['name']} mostly needs {list_caps(needs)}; the {ROLES[u_role]['label']} role you want isn't its focus." if is_user else f"{g} wants to work as {ROLES[u_role]['label']}, which isn't what your team needs most."})
+        discuss.append({"kind": "mismatch", "text": (f"{team['name']} mostly needs {list_caps(needs)}; " + (f"none of the roles you want ({role_labels(u_roles, ', ')}) is" if len(u_roles) > 1 else f"the {role_labels(u_roles)} role you want isn't") + " its focus.") if is_user else f"{g} wants to work as {role_labels(u_roles, ' or ')}, which isn't what your team needs most."})
     if not team.get("meeting"):
         discuss.append({"kind": "unknown", "text": f"{team['name']} hasn't specified its meeting schedule. Confirm it before joining." if is_user else "You haven't set a meeting schedule — candidates will ask."})
         missing.append("Meeting schedule")
@@ -446,7 +462,7 @@ def score_pair(user_id: str, team_id: str, world: dict, perspective: str = "user
         else:
             discuss.append({"kind": "unknown", "text": "No projects or competitions listed — not scored down, but worth asking about."})
             missing.append("Projects / experience")
-    if not u_role:
+    if not u_roles:
         missing.append("Preferred role")
     if not user.get("cv"):
         missing.append("CV")
