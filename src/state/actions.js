@@ -31,10 +31,15 @@ export function useMatchActions() {
   const interested = useCallback(async (id) => {
     if (remote) {
       // The server checks availability and reciprocal interest (AD04) and creates the match.
+      // Move on at once (the card flies off now); the reply then corrects the outcome if needed.
+      dispatch({ type: 'decide', id, decision: 'interested', local: true })
       let r
       try { r = await call('/api/decisions', { method: 'POST', body: { profileId: id, decision: 'interested' } }) } catch { return 'error' }
-      dispatch({ type: 'decide', id, decision: r.result === 'unavailable' ? 'unavailable' : 'interested', local: true })
-      if (r.result === 'unavailable') { open({ type: 'unavailable', id, reason: r.reason || undefined }); return 'unavailable' }
+      if (r.result === 'unavailable') {
+        dispatch({ type: 'decide', id, decision: 'unavailable', local: true })
+        open({ type: 'unavailable', id, reason: r.reason || undefined })
+        return 'unavailable'
+      }
       if (r.result === 'matched') { setTimeout(() => open({ type: 'match', matchId: r.matchId, simulated: r.simulated }), 260); return 'matched' }
       toast(`Interest sent to ${nameOf(persona, id)}. You'll match if they're interested too.`, { tone: 'info' })
       return 'pending'

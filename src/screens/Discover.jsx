@@ -1,6 +1,6 @@
 // SCR05 Discover Teams · SCR06 Discover Members · SCR12 empty / error states
 import { useEffect, useMemo, useState } from 'react'
-import { AnimatePresence, motion, useMotionValue, useTransform, useReducedMotion } from 'motion/react'
+import { AnimatePresence, animate, motion, useMotionValue, useTransform, useReducedMotion } from 'motion/react'
 import { AlertTriangle, ArrowRight, Bookmark, BookmarkCheck, Check, CircleHelp, LayoutGrid, List, RotateCcw, SlidersHorizontal, X, Info, Users, RefreshCw } from 'lucide-react'
 import { COMPETITIONS, TEAMS } from '../data/mock.js'
 import { recommend, scorePair, profileIdOf } from '../engine/matching.js'
@@ -179,10 +179,13 @@ function SwipeCard({ id, children, onDecide }) {
   const no = useTransform(x, [-130, -30], [1, 0])
   return (
     <motion.div className="swipe" style={{ x, rotate }}
-      drag={reduce ? false : 'x'} dragSnapToOrigin dragElastic={0.6} dragMomentum={false}
+      drag={reduce ? false : 'x'} dragElastic={0.6} dragMomentum={false}
       onDragEnd={(_, info) => {
+        // No dragSnapToOrigin: it would pull the card back to the centre before the exit
+        // animation starts. Only spring back when the drag did not decide anything.
         if (info.offset.x > 130 || info.velocity.x > 700) onDecide('interested')
         else if (info.offset.x < -130 || info.velocity.x < -700) onDecide('skip')
+        else animate(x, 0, { type: 'spring', stiffness: 500, damping: 32 })
       }}
       variants={{
         enter: { opacity: 0, y: 18, scale: 0.97 },
