@@ -36,7 +36,8 @@ export function useMatchActions() {
   // Pending interest (no match yet): offer "Undo" for 5 s. In server mode the request waits until then.
   const sentToast = useCallback((id, priority, onUndo) => {
     const text = priority ? `Priority interest sent to ${nameOf(persona, id)}, with your note.` : `Interest sent to ${nameOf(persona, id)}. You'll match if they're interested too.`
-    toast(text, { tone: 'info', duration: UNDO_MS, action: { label: 'Undo', run: onUndo } })
+    const short = `${priority ? 'Priority interest' : 'Interest'} sent to ${nameOf(persona, id)}`
+    toast(text, { short, tone: 'info', duration: UNDO_MS, action: { label: 'Undo', run: onUndo } })
   }, [persona, toast])
 
   const interested = useCallback(async (id, opts = {}) => {
@@ -106,7 +107,7 @@ export function useMatchActions() {
   const save = useCallback((id, advance = false) => {
     const was = state.saved[persona].includes(id)
     dispatch({ type: 'save', id, advance })
-    toast(was ? `Removed ${nameOf(persona, id)} from saved` : `Saved ${nameOf(persona, id)} — no request sent`, { tone: was ? undefined : 'success' })
+    toast(was ? `Removed ${nameOf(persona, id)} from saved` : `Saved ${nameOf(persona, id)} — no request sent`, { short: was ? undefined : `Saved ${nameOf(persona, id)}`, tone: was ? undefined : 'success' })
   }, [persona, state.saved, dispatch, toast])
 
   const withdraw = useCallback((id) => {

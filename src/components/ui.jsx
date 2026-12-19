@@ -225,7 +225,7 @@ export function Toasts({ toasts, onDismiss }) {
       <AnimatePresence>
         {toasts.map((t) => (
           <motion.div key={t.id} className={cx('toast', t.tone && `toast--${t.tone}`)} layout initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: 0.2 }}>
-            <span className="toast__txt">{t.text}</span>
+            <span className="toast__txt">{t.short ? <><span className="lbl-long">{t.text}</span><span className="lbl-short">{t.short}</span></> : t.text}</span>
             {t.action && <button className="toast__act" onClick={() => { t.action.run(); onDismiss(t.id) }}>{t.action.label}</button>}
             <button className="toast__x" aria-label="Dismiss" onClick={() => onDismiss(t.id)}><X aria-hidden /></button>
           </motion.div>
