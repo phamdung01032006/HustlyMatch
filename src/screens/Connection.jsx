@@ -1,10 +1,12 @@
 // SCR11 — Connection / next step  +  AD05 team-joining confirmation
 import { useEffect, useMemo, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
-import { ArrowLeft, ArrowRight, ArrowRightLeft, Check, Copy, Loader2, Lock, MailCheck, RefreshCw, Send, UserPlus, X, CircleHelp, PartyPopper, ExternalLink } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowRightLeft, Check, Copy, Loader2, Lock, MailCheck, RefreshCw, Send, UserPlus, X, CircleHelp, PartyPopper, ExternalLink, Hourglass, TimerReset, CalendarClock } from 'lucide-react'
 import { COMPETITIONS, PEOPLE, TEAMS } from '../data/mock.js'
 import { given, icebreaker, scorePair } from '../engine/matching.js'
-import { navigate, useStore, useUI } from '../state/store.jsx'
+import { navigate, useStore, useUI, matchView } from '../state/store.jsx'
+import { canExtend, hoursLeft, leftText, overlap, slotLabel, slotsOf, pairOf } from '../state/extras.js'
+import { withdrawAfterJoin } from '../state/actions.js'
 import { Avatar, Badge, Button, EmptyState, Label, Segmented, SimTag, Slots, StickerStar, StickerDot, StickerBurst, cx } from '../components/ui.jsx'
 import { STATUS } from './MyMatches.jsx'
 import { FbLink, FbMark, fbAccess, fbShort } from '../components/Facebook.jsx'
@@ -15,7 +17,7 @@ const STEP_OF = { matched: 0, connecting: 1, invited: 2, joined: 3 }
 export default function Connection({ id }) {
   const { state, dispatch, world } = useStore()
   const { toast } = useUI()
-  const m = state.matches[id]
+  const m = matchView(state, id) // an unstarted match past 72 h reads as expired (§3.8)
   const persona = state.persona
   const isLeader = persona === 'u-quan'
   const visible = m && (isLeader ? m.teamId === 't-nextwave' : m.userId === 'u-linh')
@@ -67,16 +69,25 @@ export default function Connection({ id }) {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const ms = reduce ? 80 : 520
     ;[1, 2, 3].forEach((i) => setTimeout(() => setChecking({ i, full }), ms * i))
-    setTimeout(() => { dispatch({ type: 'join', id: m.id }); setChecking(null) }, ms * 3.4)
+    setTimeout(() => {
+      dispatch({ type: 'join', id: m.id })
+      setChecking(null)
+      if (full) return
+      // §3.13: once you're in, your other pending interests are withdrawn (and the team's, if it's now full)
+      const friend = m.userId === 'u-linh' ? pairOf(state)?.friendId : null
+      const n = withdrawAfterJoin(state, dispatch, m, team.members.length + (friend ? 2 : 1) >= team.capacity)
+      if (n) toast(`${n} pending interest${n > 1 ? 's were' : ' was'} withdrawn, so nobody waits on you.`)
+    }, ms * 3.4)
   }
 
+  const together = overlap(slotsOf(m.userId, state), slotsOf(m.teamId, state))
   // Map "worth discussing" items onto the checklist so the AI's caveats travel with the user.
   const bucket = (t) => (/meeting/i.test(t) ? 'schedule' : /goal|ambition/i.test(t) ? 'goals' : /hour|workload/i.test(t) ? 'time' : /role|who does/i.test(t) ? 'roles' : null)
   const note = (k) => result.discuss.find((d) => bucket(d.text) === k)?.text
   const checklist = [
     { k: 'goals', label: 'Competition goals', n: note('goals') },
     { k: 'roles', label: 'Roles and responsibilities', n: note('roles') },
-    { k: 'schedule', label: 'Meeting schedule', n: note('schedule') },
+    { k: 'schedule', label: 'Meeting schedule', n: note('schedule') || (together.length ? `You're both free ${together.slice(0, 2).map(slotLabel).join(' and ')}. Try the first one for your first call.` : 'No free slot in common yet. Compare calendars.') },
     { k: 'time', label: 'Weekly commitment', n: note('time') },
   ]
   const doneCount = checklist.filter((c) => m.checklist[c.k]).length
@@ -95,6 +106,17 @@ export default function Connection({ id }) {
           <Badge tone={STATUS[m.status].tone}>{STATUS[m.status].label}</Badge>
         </div>
       </header>
+
+      {m.status === 'matched' && (
+        <div className={cx('banner', hoursLeft(m, state) <= 12 ? 'banner--warning' : 'banner--info', 'cdue')} role="status">
+          <Hourglass aria-hidden />
+          <p><b>{leftText(hoursLeft(m, state))}.</b> If neither of you starts the conversation (copy the message, or mark that you're already talking), the match expires and the slot is freed.</p>
+          {canExtend(m, state, persona) && <div className="banner__act"><Button size="sm" variant="ghost-ink" icon={TimerReset} onClick={() => { dispatch({ type: 'extend', id: m.id }); toast('Extended by 24 hours. You can do this once.') }}>Extend 24 h</Button></div>}
+        </div>
+      )}
+      {together.length > 0 && live && (
+        <p className="cfree"><CalendarClock aria-hidden /> Free at the same time: {together.slice(0, 4).map(slotLabel).join(' · ')}</p>
+      )}
 
       <ol className="stepper" aria-label="Progress to joining a team">
         {STEPS.map((s, i) => (

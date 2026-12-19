@@ -3,7 +3,7 @@
 // Hierarchy from the plan: fit + reason (top) → skills (centre) → goal & time
 // (centre) → name/school (header) → CV/projects (Full Profile only).
 import { useEffect, useState } from 'react'
-import { ArrowRight, ArrowUpRight, Check, CircleHelp, Info } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Check, CircleHelp, Info, Star, ShieldCheck, CalendarClock, Users, MoreHorizontal, Quote } from 'lucide-react'
 import { CAPS, GOALS, ROLES, TIMES } from '../data/mock.js'
 import { rolesOf, teamGap } from '../engine/matching.js'
 import { Badge, CapChip, Chip, Label, Slots, cx } from './ui.jsx'
@@ -28,7 +28,7 @@ function useCountUp(target, ms = 700) {
   return n
 }
 
-export default function MatchCard({ result, world, persona, onDetails, onProfile, saved, compact }) {
+export default function MatchCard({ result, world, persona, onDetails, onProfile, onMore, saved, compact, extra = {} }) {
   const isLeader = persona === 'u-quan'
   const id = isLeader ? result.userId : result.teamId
   const e = isLeader ? world.people[id] : world.teams[id]
@@ -40,7 +40,7 @@ export default function MatchCard({ result, world, persona, onDetails, onProfile
   const levelLabel = result.fallback ? 'Rule-based' : result.level.label
 
   return (
-    <article className={cx('mcard', compact && 'mcard--compact')} aria-label={`${e.name}, ${result.score}% fit`}>
+    <article className={cx('mcard', compact && 'mcard--compact', extra.priority && 'mcard--prio')} aria-label={`${e.name}, ${result.score}% fit${extra.priority ? ', sent you a priority interest' : ''}`}>
       <header className="mc-cell mc-title">
         <h2 className="mcard__name">{e.name}<span className="mc-dot" aria-hidden>.</span></h2>
         <p className="mcard__meta">
@@ -48,6 +48,10 @@ export default function MatchCard({ result, world, persona, onDetails, onProfile
           {isLeader && e.year && <span>{e.year}</span>}
           {saved && <Badge tone="info" icon={null}>Saved</Badge>}
           {result.limitedInfo && <Badge tone="unknown">Limited info</Badge>}
+          {extra.badges?.[0] && <span className="mc-trust" title={extra.badges.map((b) => b.label).join(' · ')}><ShieldCheck aria-hidden />{extra.badges[0].label}{extra.badges.length > 1 && <i> +{extra.badges.length - 1}</i>}</span>}
+          {extra.together > 0 && <span className="mc-free" title="Weekly time slots you're both free"><CalendarClock aria-hidden />{extra.together} free slot{extra.together > 1 ? 's' : ''} together</span>}
+          {extra.pair && <span className="mc-pair"><Users aria-hidden />You + {extra.pair.friend}{extra.pair.covers.length > 0 && <> · {extra.pair.friend} covers {extra.pair.covers.map((c) => CAPS[c].label).join(', ')}</>}</span>}
+          {extra.withPair && <span className="mc-pair"><Users aria-hidden />Comes with {extra.withPair} · needs 2 slots</span>}
         </p>
       </header>
 
@@ -67,6 +71,9 @@ export default function MatchCard({ result, world, persona, onDetails, onProfile
       </button>
 
       <section className="mc-cell mc-why">
+        {extra.priority && (
+          <p className="mc-prio"><Star aria-hidden /><span><b>Priority interest</b> “{extra.priority.note}”</span></p>
+        )}
         <p className="mc-kv" aria-label={`${e.school}, ${e.major}`}>
           <span><i>school:</i> {e.school}</span>
           <span><i>{isLeader ? 'major:' : 'field:'}</i> {e.major}</span>
@@ -88,6 +95,7 @@ export default function MatchCard({ result, world, persona, onDetails, onProfile
           </ul>
         )}
         {!compact && result.discuss[0] && <p className="mcard__disc"><CircleHelp aria-hidden />{result.discuss[0].text}</p>}
+        {!compact && extra.prompt && <p className="mc-prompt"><Quote aria-hidden /><span><i>{extra.prompt.q}</i> {extra.prompt.a}</span></p>}
       </section>
 
       <section className="mc-cell mc-skills">
@@ -129,6 +137,7 @@ export default function MatchCard({ result, world, persona, onDetails, onProfile
       <footer className="mc-cell mc-foot">
         <button className="link" onClick={onProfile}>View full profile <ArrowUpRight aria-hidden /></button>
         <button className="link link--muted" onClick={onDetails}><Info aria-hidden /> How this score works</button>
+        {onMore && <button type="button" className="mc-more" onClick={onMore} aria-label={`More options for ${e.name}: hide or report`}><MoreHorizontal aria-hidden /></button>}
       </footer>
     </article>
   )

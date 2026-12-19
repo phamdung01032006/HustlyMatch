@@ -10,7 +10,8 @@
     "build:single": "vite build --mode single",
     "preview": "vite preview",
     "build:pages": "vite build --base=/HustlyMatch/",
-    "test:engine": "node scripts/dump_engine.mjs && cd backend && python -m pytest -q"
+    "test:engine": "node scripts/dump_engine.mjs && cd backend && python -m pytest -q",
+    "test:features": "node scripts/test_features.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.93.0",

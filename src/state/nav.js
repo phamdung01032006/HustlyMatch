@@ -1,4 +1,4 @@
-// Pure navigation helpers for the simulated sign-in (docs/LOGIN_FLOW_PLAN.md §3.3).
+// Pure navigation helpers for the simulated sign-in (docs/PROGRESS.md §3.2).
 // No React here, so they can be tested on their own.
 
 const DEMO_PERSONAS = ['u-linh', 'u-quan']

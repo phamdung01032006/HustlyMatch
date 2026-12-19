@@ -1,4 +1,4 @@
-// Simulated sign-in (docs/LOGIN_FLOW_PLAN.md §3.1). No real account: two demo accounts, or any email + password.
+// Simulated sign-in (docs/PROGRESS.md §3). No real account: two demo accounts, or any email + password.
 import { useState } from 'react'
 import { ArrowRight, Info } from 'lucide-react'
 import { PEOPLE, PERSONAS } from '../data/mock.js'

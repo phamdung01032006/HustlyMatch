@@ -5,7 +5,8 @@ import { CAPS, GOALS, ROLES, TIMES, PEOPLE } from '../data/mock.js'
 import { parseNote, rolesOf, teamGap } from '../engine/matching.js'
 import { navigate, useStore, useUI } from '../state/store.jsx'
 import { Avatar, Badge, Button, ChoiceTile, Chip, Label, Segmented, SimTag, Slots, StickerPiece } from '../components/ui.jsx'
-import { GapStatus } from './ModalHost.jsx'
+import { GapStatus, SlotGrid } from './ModalHost.jsx'
+import { PROMPTS, promptsOf, selfIdOf, slotsOf, slotLabel } from '../state/extras.js'
 
 const GOAL_ICON = { learn: GraduationCap, prize: Trophy, product: Rocket }
 const EXAMPLE = 'Mình biết phân tích dữ liệu nhưng chưa có nhiều kinh nghiệm thi. Mình muốn tìm đội nghiêm túc, thân thiện và có thể dành khoảng 8 tiếng mỗi tuần.'
@@ -26,6 +27,18 @@ export default function Preferences({ edit }) {
   // Candidates keep a list of roles; older saved prefs may hold a single role.
   const [f, setF] = useState(existing ? (isLeader ? existing : { ...existing, role: rolesOf(existing) }) : defaults)
   const [error, setError] = useState(null)
+  // §3.6 profile answers and §3.10 weekly free time: optional, kept in this browser, not scored
+  const self = selfIdOf(persona)
+  const [prof, setProf] = useState(() => {
+    const ps = promptsOf(self, state).slice(0, 3)
+    const used = ps.map((x) => x.q)
+    const spare = PROMPTS.map((_, i) => i).filter((i) => !used.includes(i))
+    while (ps.length < 3) ps.push({ q: spare.shift(), a: '' })
+    return { prompts: ps, slots: slotsOf(self, state) }
+  })
+  const setPrompt = (i, patch) => setProf((x) => ({ ...x, prompts: x.prompts.map((pp, j) => (j === i ? { ...pp, ...patch } : pp)) }))
+  const toggleSlot = (k) => setProf((x) => ({ ...x, slots: x.slots.includes(k) ? x.slots.filter((y) => y !== k) : [...x.slots, k] }))
+  const saveProfile = () => dispatch({ type: 'profile', patch: { prompts: prof.prompts.map((x) => ({ q: x.q, a: x.a.trim() })), slots: prof.slots } })
   const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setError(null) }
   const parsed = useMemo(() => parseNote(f.note), [f.note])
   const gap = isLeader ? teamGap('t-nextwave', world) : null
@@ -49,11 +62,13 @@ export default function Preferences({ edit }) {
       document.getElementById('pref-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       return
     }
+    saveProfile()
     dispatch({ type: 'prefs', prefs: f, skipped: false })
     if (edit) toast('Preferences updated — recommendations re-ranked')
     navigate('/match/analyzing')
   }
   const skip = () => {
+    saveProfile()
     dispatch({ type: 'prefs', prefs: null, skipped: true })
     navigate('/match/analyzing')
   }
@@ -177,6 +192,28 @@ export default function Preferences({ edit }) {
             </div>
           )}
         </div>
+
+        <fieldset className="q">
+          <legend><span className="q__n">{isLeader ? '06' : '05'}</span>{isLeader ? 'Team answers' : 'Profile answers'} <span className="opt">Optional · shown on your card</span></legend>
+          <div className="pq">
+            {prof.prompts.map((pp, i) => (
+              <div key={i} className="pq__row">
+                <label className="sr-only" htmlFor={`pq-${i}`}>Question {i + 1}</label>
+                <select id={`pq-${i}`} className="input pq__q" value={pp.q} onChange={(e) => setPrompt(i, { q: Number(e.target.value) })}>
+                  {PROMPTS.map((t, k) => <option key={k} value={k} disabled={k !== pp.q && prof.prompts.some((o) => o.q === k)}>{t}</option>)}
+                </select>
+                <input className="input" maxLength={120} placeholder="Your answer, one sentence" aria-label={`Answer to: ${PROMPTS[pp.q]}`} value={pp.a} onChange={(e) => setPrompt(i, { a: e.target.value })} />
+              </div>
+            ))}
+          </div>
+          <p className="hint">They help people tell profiles apart and give them something to open with. They don't change any score.</p>
+        </fieldset>
+
+        <fieldset className="q">
+          <legend><span className="q__n">{isLeader ? '07' : '06'}</span>When {isLeader ? 'is the team' : 'are you'} usually free? <span className="opt">Optional</span></legend>
+          <SlotGrid slots={prof.slots} onToggle={toggleSlot} />
+          <p className="hint">{prof.slots.length ? `${prof.slots.length} slot${prof.slots.length > 1 ? 's' : ''}: ${prof.slots.slice(0, 4).map(slotLabel).join(', ')}${prof.slots.length > 4 ? '…' : ''}. ` : ''}Cards show how many slots you share with each {isLeader ? 'candidate' : 'team'}.</p>
+        </fieldset>
 
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="prefs__foot">

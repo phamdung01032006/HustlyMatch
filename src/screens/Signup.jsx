@@ -1,4 +1,4 @@
-// Simulated sign-up (docs/LOGIN_FLOW_PLAN.md §3.2). Asks nothing about matching; that waits until the first "Find".
+// Simulated sign-up (docs/PROGRESS.md §3). Asks nothing about matching; that waits until the first "Find".
 import { useState } from 'react'
 import { ArrowRight, Info } from 'lucide-react'
 import { useAccount } from '../state/actions.js'

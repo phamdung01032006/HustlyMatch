@@ -1,10 +1,13 @@
 // SCR05 Discover Teams · SCR06 Discover Members · SCR12 empty / error states
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, animate, motion, useMotionValue, useTransform, useReducedMotion } from 'motion/react'
-import { AlertTriangle, ArrowRight, Bookmark, BookmarkCheck, Check, CircleHelp, LayoutGrid, List, RotateCcw, SlidersHorizontal, X, Info, Users, RefreshCw } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Bookmark, BookmarkCheck, Check, CircleHelp, LayoutGrid, List, RotateCcw, SlidersHorizontal, X, Info, Users, RefreshCw, Star, Sparkles, EyeOff, Filter, CalendarClock } from 'lucide-react'
 import { COMPETITIONS, TEAMS } from '../data/mock.js'
 import { recommend, scorePair, profileIdOf } from '../engine/matching.js'
-import { navigate, useRoute, useStore, useUI, matchKey } from '../state/store.jsx'
+import { navigate, useRoute, useStore, useUI, matchKey, reciprocal } from '../state/store.jsx'
+import { EMPTY_FILTERS, activeFilterCount, friendCovers, isHiddenFor, isPaused, overlap, pairOf, passesFilters, priorityLeft, PRIORITY_PER_DAY, receivedPriority, selfIdOf, slotsOf, slotLabel, trustBadges, promptsOf, PROMPTS } from '../state/extras.js'
+import { PEOPLE } from '../data/mock.js'
+import { given } from '../engine/matching.js'
 import { useMatchActions, nameOf } from '../state/actions.js'
 import MatchCard from '../components/MatchCard.jsx'
 import { Avatar, Badge, Button, EmptyState, IconButton, Label, Meter, ScoreTile, Segmented, StickerStar, StickerDot, StickerPiece, Slots, cx } from '../components/ui.jsx'
@@ -23,15 +26,24 @@ export default function Discover() {
   const [exitDir, setExitDir] = useState(0)
 
   const resultFor = (id) => (isLeader ? scorePair(id, 't-nextwave', world, 'team') : scorePair('u-linh', id, world, 'user', { prefsSkipped: state.prefsSkipped['u-linh'] }))
-  const currentId = q && q.pos < q.ids.length ? q.ids[q.pos] : null
+  // §3.4 quick filters, §3.11 pair mode (needs two open slots), §3.13/§3.15 hidden profiles.
+  const pair = !isLeader ? pairOf(state) : null
+  const filters = { ...EMPTY_FILTERS, ...(state.filters[persona] || {}), ...(pair ? { slots2: true } : {}) }
+  const shows = (id) => !state.decisions[persona][id] && !isHiddenFor(state, persona, id) && passesFilters(id, filters, world, persona)
+  const ahead = q ? q.ids.slice(q.pos).filter(shows) : []
+  const currentId = ahead[0] || null
   const current = useMemo(() => (currentId ? resultFor(currentId) : null), [currentId, world]) // eslint-disable-line react-hooks/exhaustive-deps
-  const upcoming = q ? q.ids.slice(q.pos + 1, q.pos + 3) : []
+  const upcoming = ahead.slice(1, 3)
+  // §3.2: profiles in the deck that are already interested in me (count only, until I act)
+  const likers = ahead.filter((id) => reciprocal(state, persona, id))
+  const likersFirst = likers.length > 0 && likers.every((id, i) => ahead[i] === id)
 
   const act = (kind) => {
     if (!currentId) return
     setExitDir(kind === 'skip' ? -1 : kind === 'save' ? 2 : 1)
     if (kind === 'skip') actions.skip(currentId)
     else if (kind === 'save') actions.save(currentId, true)
+    else if (kind === 'priority') open({ type: 'priority', id: currentId })
     else actions.interested(currentId)
   }
 
@@ -46,6 +58,7 @@ export default function Discover() {
       if (e.key === 'ArrowLeft') { e.preventDefault(); act('skip') }
       else if (e.key === 'ArrowRight') { e.preventDefault(); act('interested') }
       else if (e.key.toLowerCase() === 's') act('save')
+      else if (e.key.toLowerCase() === 'p') act('priority')
       else if (e.key.toLowerCase() === 'u' && state.lastSkip[persona]) actions.undo()
       else if (e.key.toLowerCase() === 'd' && currentId) open({ type: 'compat', id: currentId })
     }
@@ -86,9 +99,12 @@ export default function Discover() {
     )
   }
 
-  const total = q?.ids.length || 0
-  const pos = q?.pos || 0
-  const reduce = false
+  // Counter and pips follow the filtered deck: cards already decided + cards still to see.
+  const seenN = q ? q.ids.slice(0, q.pos).filter((id) => passesFilters(id, filters, world, persona)).length : 0
+  const total = seenN + ahead.length
+  const pos = seenN
+  const nFilters = activeFilterCount(state.filters[persona])
+  const left = priorityLeft(state, persona)
 
   return (
     <div className="discover">
@@ -99,6 +115,7 @@ export default function Discover() {
         </div>
         <div className="disc-head__tools">
           <Segmented size="sm" label="View" value={view} onChange={setView} options={[{ value: 'cards', label: 'Cards', icon: LayoutGrid }, { value: 'list', label: 'List', icon: List }]} />
+          <button type="button" className={cx('fbtn', nFilters > 0 && 'is-on')} onClick={() => open({ type: 'filters' })} aria-label={`Filters${nFilters ? `, ${nFilters} on` : ''}`}><Filter aria-hidden /><span>Filters</span>{nFilters > 0 && <i>{nFilters}</i>}</button>
           <Button size="sm" variant="ghost" icon={SlidersHorizontal} onClick={() => navigate('/match/preferences/edit')}>Preferences</Button>
         </div>
       </header>
@@ -111,6 +128,27 @@ export default function Discover() {
             <Button size="sm" variant="ink" icon={RefreshCw} onClick={() => navigate('/match/analyzing')}>Try again</Button>
             <Button size="sm" variant="ghost-ink" onClick={() => setAiDismissed(true)}>Continue without AI</Button>
           </div>
+        </div>
+      )}
+      {isPaused(state, persona) && (
+        <div className="banner banner--warning banner--compact" role="status">
+          <EyeOff aria-hidden />
+          <p><b>Your profile is paused.</b> <span className="banner__more">{isLeader ? 'Candidates' : 'Teams'} don't see you in their recommendations. You can still browse.</span></p>
+          <div className="banner__act"><Button size="sm" variant="ink" onClick={() => dispatch({ type: 'pause', value: false })}>Unpause</Button></div>
+        </div>
+      )}
+      {pair && (
+        <div className="banner banner--info banner--compact" role="status">
+          <Users aria-hidden />
+          <p><b>Finding a team with {given(PEOPLE[pair.friendId])}.</b> <span className="banner__more">Only teams with 2 or more open slots are shown, and you join together.</span></p>
+          <div className="banner__act"><Button size="sm" variant="ghost-ink" onClick={() => open({ type: 'pair' })}>Change</Button></div>
+        </div>
+      )}
+      {view === 'cards' && likers.length > 0 && !likersFirst && (
+        <div className="banner banner--success banner--compact banner--likers" role="status">
+          <Sparkles aria-hidden />
+          <p><b>{likers.length} {isLeader ? (likers.length > 1 ? 'candidates are' : 'candidate is') : (likers.length > 1 ? 'teams are' : 'team is')} already interested in you.</b> <span className="banner__more">Say yes back and it's a match straight away.</span></p>
+          <div className="banner__act"><Button size="sm" variant="ink" icon={Sparkles} onClick={() => dispatch({ type: 'promote', ids: likers })}>Show them first</Button></div>
         </div>
       )}
       {state.prefsSkipped[persona] && (
@@ -127,8 +165,18 @@ export default function Discover() {
         <div className="disc-grid">
           <section className="stage" aria-label="Recommendation">
             <div className="stage__meta">
+              {likers.length > 0 && !likersFirst && (
+                <button type="button" className="likers-pill" onClick={() => dispatch({ type: 'promote', ids: likers })} aria-label={`${likers.length} already interested in you. Show them first`}>
+                  <Sparkles aria-hidden />{likers.length} like you · show first
+                </button>
+              )}
               <span className="counter" aria-live="polite"><b>{String(Math.min(pos + 1, total)).padStart(2, '0')}</b> / {String(total).padStart(2, '0')}</span>
-              <span className="pips" aria-hidden>{Array.from({ length: total }).map((_, i) => <i key={i} className={i < pos ? 'done' : i === pos ? 'on' : ''} />)}</span>
+              <span className="pips" aria-hidden>{(() => {
+                // A window of at most 20 pips around the current card, so a long deck stays one row
+                const n = Math.min(total, 20)
+                const start = Math.max(0, Math.min(pos - 4, total - n))
+                return Array.from({ length: n }).map((_, k) => { const i = start + k; return <i key={i} className={i < pos ? 'done' : i === pos ? 'on' : ''} /> })
+              })()}</span>
             </div>
 
             {current ? (
@@ -137,7 +185,7 @@ export default function Discover() {
                   {upcoming.map((id, i) => <div key={id} className={`deck__back deck__back--${i + 1} bg-${(TEAMS[id] || world.people[id]).accent}`} aria-hidden />)}
                   <AnimatePresence custom={exitDir} initial={false}>
                     <SwipeCard key={currentId} id={currentId} onDecide={act} exitDir={exitDir}>
-                      <MatchCard result={current} world={world} persona={persona} saved={state.saved[persona].includes(currentId)} onDetails={() => open({ type: 'compat', id: currentId })} onProfile={() => open({ type: 'profile', id: currentId })} />
+                      <MatchCard result={current} world={world} persona={persona} saved={state.saved[persona].includes(currentId)} extra={cardExtra(currentId, current, state, world, persona)} onDetails={() => open({ type: 'compat', id: currentId })} onProfile={() => open({ type: 'profile', id: currentId })} onMore={() => open({ type: 'report', id: currentId })} />
                     </SwipeCard>
                   </AnimatePresence>
                 </div>
@@ -145,13 +193,21 @@ export default function Discover() {
                   <IconButton icon={RotateCcw} label="Undo last skip (U)" variant="ghost" size="md" className="actions__undo" disabled={!state.lastSkip[persona]} onClick={actions.undo} />
                   <button className="act act--skip" onClick={() => act('skip')}><X aria-hidden /><span>Skip</span></button>
                   <button className="act act--save" onClick={() => act('save')}>{state.saved[persona].includes(currentId) ? <BookmarkCheck aria-hidden /> : <Bookmark aria-hidden />}<span>Save</span></button>
+                  <button className="act act--prio" onClick={() => act('priority')} disabled={left === 0} aria-label={`Priority interest with a note (P). ${left} of ${PRIORITY_PER_DAY} left today`} title={`Priority interest · ${left}/${PRIORITY_PER_DAY} left today`}><Star aria-hidden /><i aria-hidden>{left}</i></button>
                   <button className="act act--yes" onClick={() => act('interested')}><span>Interested</span><ArrowRight aria-hidden /></button>
                 </div>
-                <p className="keys" aria-hidden><kbd>←</kbd> skip <kbd>S</kbd> save <kbd>→</kbd> interested <kbd>U</kbd> undo <kbd>D</kbd> details · or drag the card</p>
+                <p className="keys" aria-hidden><kbd>←</kbd> skip <kbd>S</kbd> save <kbd>P</kbd> priority <kbd>→</kbd> interested <kbd>U</kbd> undo <kbd>D</kbd> details · or drag the card</p>
                 <button className="mobile-why" onClick={() => open({ type: 'compat', id: currentId })}>Why this fit? See the full breakdown <ArrowRight aria-hidden /></button>
               </>
             ) : (
-              <EmptyState sticker={<StickerStar />} title="You're all caught up!" actions={<>
+              nFilters > 0 && q && q.pos < q.ids.length ? (
+                <EmptyState sticker={<StickerStar />} title="Nobody left with these filters" actions={<>
+                  <Button icon={Filter} onClick={() => dispatch({ type: 'filters', filters: null })}>Clear filters</Button>
+                  <Button variant="secondary" onClick={() => open({ type: 'filters' })}>Change filters</Button>
+                </>}>
+                  There are still profiles you haven't seen. They just don't match the filters you picked.
+                </EmptyState>
+              ) : <EmptyState sticker={<StickerStar />} title="You're all caught up!" actions={<>
                 <Button icon={SlidersHorizontal} onClick={() => navigate('/match/preferences/edit')}>Edit preferences</Button>
                 <Button variant="secondary" icon={List} onClick={() => setView('list')}>Browse all {isLeader ? 'candidates' : 'teams'}</Button>
                 <Button variant="ghost-ink" onClick={() => navigate('/match/matches')}>Go to My matches</Button>
@@ -161,7 +217,7 @@ export default function Discover() {
             )}
           </section>
 
-          {current && <Insights key={currentId} result={current} onOpen={() => open({ type: 'compat', id: currentId })} />}
+          {current && <Insights key={currentId} result={current} together={overlap(slotsOf(currentId, state), slotsOf(selfIdOf(persona), state))} onOpen={() => open({ type: 'compat', id: currentId })} />}
         </div>
       )}
     </div>
@@ -169,6 +225,20 @@ export default function Discover() {
 }
 
 const Wrap = ({ children }) => <div className="discover discover--center">{children}</div>
+
+/** Extra, rule-based details for a card: priority note, trust, free time together, a prompt, pair fit. */
+export function cardExtra(id, result, state, world, persona) {
+  const pair = persona !== 'u-quan' ? pairOf(state) : null
+  const prompts = promptsOf(id, state)
+  return {
+    priority: receivedPriority(state, persona, id),
+    badges: trustBadges(id, world, state),
+    together: overlap(slotsOf(id, state), slotsOf(selfIdOf(persona), state)).length,
+    prompt: prompts[0] ? { q: PROMPTS[prompts[0].q], a: prompts[0].a } : null,
+    pair: pair ? { friend: given(PEOPLE[pair.friendId]), covers: friendCovers(pair.friendId, result, world) } : null,
+    withPair: persona === 'u-quan' && id === 'u-linh' && pairOf(state) ? given(PEOPLE[pairOf(state).friendId]) : null,
+  }
+}
 
 /* ---------- Draggable card wrapper (Motion) ---------- */
 // Far enough that the card has fully left the screen, whatever its width
@@ -209,7 +279,7 @@ function SwipeCard({ id, children, onDecide }) {
 }
 
 /* ---------- AI insights panel (desktop right column) ---------- */
-function Insights({ result, onOpen }) {
+function Insights({ result, together, onOpen }) {
   return (
     <aside className="insights" aria-label="Compatibility insights">
       <div className="insights__head">
@@ -226,6 +296,10 @@ function Insights({ result, onOpen }) {
         ))}
       </ul>
       {result.unknowns.length > 0 && <p className="insights__fine">— = not set by one side. Left out of the score, not counted against.</p>}
+      <div className="insights__free">
+        <Label><CalendarClock aria-hidden /> Free at the same time</Label>
+        <p>{together.length ? <><b>{together.length} slot{together.length > 1 ? 's' : ''} a week</b> · {together.slice(0, 3).map(slotLabel).join(', ')}{together.length > 3 ? '…' : ''}</> : 'No shared slots yet. Worth discussing.'}</p>
+      </div>
       {result.discuss.length > 0 && (
         <div className="insights__discuss">
           <Label>Worth discussing</Label>
@@ -246,13 +320,15 @@ function ListView({ resultFor }) {
   const persona = state.persona
   const isLeader = persona === 'u-quan'
   const rec = useMemo(() => recommend(persona, world), [persona, world])
-  const rows = rec.ranked
+  const pair = !isLeader ? pairOf(state) : null
+  const filters = { ...EMPTY_FILTERS, ...(state.filters[persona] || {}), ...(pair ? { slots2: true } : {}) }
+  const rows = rec.ranked.filter((r) => { const id = profileIdOf(persona, r); return !isHiddenFor(state, persona, id) && passesFilters(id, filters, world, persona) })
   if (!rows.length) {
     return <EmptyState sticker={<StickerStar />} title="No matches yet" actions={<Button onClick={() => navigate('/match/preferences/edit')}>Adjust preferences</Button>}>Nobody eligible right now. Try expanding your preferences.</EmptyState>
   }
   return (
     <section className="list" aria-label={isLeader ? 'All eligible candidates' : 'All eligible teams'}>
-      <p className="list__meta"><b>{rows.length}</b> eligible · sorted by fit · {rec.excluded.length} hidden by competition rules</p>
+      <p className="list__meta"><b>{rows.length}</b> eligible · sorted by fit · {rec.excluded.length} hidden by competition rules{rows.length < rec.ranked.length ? ` · ${rec.ranked.length - rows.length} hidden by your filters` : ''}</p>
       <ol className="list__rows">
         {rows.map((r, i) => {
           const id = profileIdOf(persona, r)
@@ -265,7 +341,7 @@ function ListView({ resultFor }) {
               <span className="lrow__rank">{String(i + 1).padStart(2, '0')}</span>
               <button className="lrow__main" onClick={() => open({ type: 'profile', id })} aria-label={`Open ${e.name}`}>
                 <Avatar id={id} size="md" />
-                <span className="lrow__id"><b>{e.name}</b><small>{e.school} · {e.major}</small>{!isLeader && <Slots filled={e.members.length} capacity={e.capacity} />}</span>
+                <span className="lrow__id"><b>{e.name}{receivedPriority(state, persona, id) && <Star className="lrow__prio" aria-label="sent you a priority interest" />}</b><small>{e.school} · {e.major}</small>{!isLeader && <Slots filled={e.members.length} capacity={e.capacity} />}</span>
                 <span className="lrow__why">{r.headline}</span>
               </button>
               <ScoreTile score={r.score} level={r.level} size="sm" onClick={() => open({ type: 'compat', id })} fallback={r.fallback} />

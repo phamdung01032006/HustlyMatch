@@ -5,6 +5,11 @@ import { TEAMS, PEOPLE } from '../data/mock.js'
 import { given } from '../engine/matching.js'
 import { matchKey, navigate, pairOf, reciprocal, useStore, useUI } from './store.jsx'
 import { afterSignIn } from './nav.js'
+import { UNDO_MS, priorityLeft, PRIORITY_PER_DAY } from './extras.js'
+
+// Interests held back for the 5-second undo (§3.5), keyed by persona:profileId. Module level so
+// a send still happens if the screen changes during those seconds.
+const held = new Map()
 
 export function nameOf(persona, id) {
   return persona === 'u-quan' ? given(PEOPLE[id]) : TEAMS[id].name
@@ -28,20 +33,46 @@ export function useMatchActions() {
     return { ok: true }
   }, [persona, world])
 
-  const interested = useCallback(async (id) => {
+  // Pending interest (no match yet): offer "Undo" for 5 s. In server mode the request waits until then.
+  const sentToast = useCallback((id, priority, onUndo) => {
+    const text = priority ? `Priority interest sent to ${nameOf(persona, id)}, with your note.` : `Interest sent to ${nameOf(persona, id)}. You'll match if they're interested too.`
+    toast(text, { tone: 'info', duration: UNDO_MS, action: { label: 'Undo', run: onUndo } })
+  }, [persona, toast])
+
+  const interested = useCallback(async (id, opts = {}) => {
+    const priority = opts.priority || null
+    if (priority) {
+      if (priorityLeft(state, persona) <= 0) { toast(`You've used today's ${PRIORITY_PER_DAY} priority interests. They come back tomorrow.`, { tone: 'warning' }); return 'limit' }
+      dispatch({ type: 'priority', id, note: priority.note, anchor: priority.anchor })
+    }
+    const undo = () => {
+      const key = `${persona}:${id}`
+      if (held.has(key)) { clearTimeout(held.get(key)); held.delete(key) }
+      dispatch({ type: 'undoInterest', id })
+      toast(`Interest in ${nameOf(persona, id)} undone. Nothing was sent.`)
+    }
     if (remote) {
       // The server checks availability and reciprocal interest (AD04) and creates the match.
       // Move on at once (the card flies off now); the reply then corrects the outcome if needed.
       dispatch({ type: 'decide', id, decision: 'interested', local: true })
-      let r
-      try { r = await call('/api/decisions', { method: 'POST', body: { profileId: id, decision: 'interested' } }) } catch { return 'error' }
-      if (r.result === 'unavailable') {
-        dispatch({ type: 'decide', id, decision: 'unavailable', local: true })
-        open({ type: 'unavailable', id, reason: r.reason || undefined })
-        return 'unavailable'
+      const send = async () => {
+        let r
+        try { r = await call('/api/decisions', { method: 'POST', body: { profileId: id, decision: 'interested' } }) } catch { return 'error' }
+        if (r.result === 'unavailable') {
+          dispatch({ type: 'decide', id, decision: 'unavailable', local: true })
+          open({ type: 'unavailable', id, reason: r.reason || undefined })
+          return 'unavailable'
+        }
+        if (r.result === 'matched') { setTimeout(() => open({ type: 'match', matchId: r.matchId, simulated: r.simulated }), 260); return 'matched' }
+        return 'pending'
       }
-      if (r.result === 'matched') { setTimeout(() => open({ type: 'match', matchId: r.matchId, simulated: r.simulated }), 260); return 'matched' }
-      toast(`Interest sent to ${nameOf(persona, id)}. You'll match if they're interested too.`, { tone: 'info' })
+      // Same data on both sides, so the browser can tell whether this will be a match. A match or a
+      // team that just filled is answered at once; a plain pending interest waits 5 s for "Undo".
+      const instant = !!reciprocal(state, persona, id) || (persona === 'u-linh' && TEAMS[id]?.fillsOnInterest && state.recruiting[id] === undefined)
+      if (instant) return send()
+      const key = `${persona}:${id}`
+      held.set(key, setTimeout(() => { held.delete(key); send() }, UNDO_MS))
+      sentToast(id, priority, undo)
       return 'pending'
     }
     // Demo scenario: Byte Brigade's last slot is taken a moment before you act.
@@ -63,9 +94,9 @@ export function useMatchActions() {
       setTimeout(() => open({ type: 'match', matchId: matchKey(persona, id), simulated: rec.simulated }), 260)
       return 'matched'
     }
-    toast(`Interest sent to ${nameOf(persona, id)}. You'll match if they're interested too.`, { tone: 'info' })
+    sentToast(id, priority, undo)
     return 'pending'
-  }, [persona, state, dispatch, open, toast, stillAvailable, remote, call])
+  }, [persona, state, dispatch, open, toast, stillAvailable, remote, call, sentToast])
 
   const skip = useCallback((id) => {
     dispatch({ type: 'decide', id, decision: 'skipped' })
@@ -83,7 +114,30 @@ export function useMatchActions() {
     toast(`Interest in ${nameOf(persona, id)} withdrawn`)
   }, [persona, dispatch, toast])
 
-  return { interested, skip, save, withdraw, undo: () => dispatch({ type: 'undo' }) }
+  /** §3.15: never show this profile again (both ways). Pending interest is withdrawn too. */
+  const block = useCallback((id, reason) => {
+    if (state.decisions[persona][id] === 'interested') dispatch({ type: 'withdraw', id })
+    dispatch({ type: 'block', id, reason: reason || 'hidden' })
+    if (reason) dispatch({ type: 'report', id, reason })
+    toast(reason ? `Reported ${nameOf(persona, id)}. The Hustlyspace team reviews reports (demo). You won't see them again.` : `You won't see ${nameOf(persona, id)} again.`, {
+      action: { label: 'Undo', run: () => dispatch({ type: 'unblock', id }) },
+    })
+  }, [persona, state.decisions, dispatch, toast])
+
+  return { interested, skip, save, withdraw, block, undo: () => dispatch({ type: 'undo' }) }
+}
+
+/**
+ * §3.13: after joining a team, the person's other pending interests are withdrawn, and so are the
+ * team's once it is full, so nobody waits on someone who is no longer looking.
+ */
+export function withdrawAfterJoin(state, dispatch, m, teamFull) {
+  const matched = new Set(Object.values(state.matches).map((x) => x.userId === 'u-linh' ? x.teamId : x.userId))
+  const pendingOf = (persona) => Object.entries(state.decisions[persona] || {}).filter(([id, d]) => d === 'interested' && !(persona === 'u-linh' ? matched.has(id) : Object.values(state.matches).some((x) => x.teamId === 't-nextwave' && x.userId === id))).map(([id]) => id)
+  let n = 0
+  if (m.userId === 'u-linh') for (const id of pendingOf('u-linh')) { dispatch({ type: 'withdraw', id, persona: 'u-linh' }); n++ }
+  if (m.teamId === 't-nextwave' && teamFull) for (const id of pendingOf('u-quan')) { dispatch({ type: 'withdraw', id, persona: 'u-quan' }); n++ }
+  return n
 }
 
 /**
@@ -103,7 +157,7 @@ export function useStartFind() {
   }, [state.signedIn, asked, open, toast])
 }
 
-/** Simulated account actions. Nothing here is a real account: see docs/LOGIN_FLOW_PLAN.md §0. */
+/** Simulated account actions. Nothing here is a real account: see docs/PROGRESS.md §3. */
 export function useAccount() {
   const { state, dispatch } = useStore()
   const { toast, close } = useUI()

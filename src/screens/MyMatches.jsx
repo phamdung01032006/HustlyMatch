@@ -1,11 +1,12 @@
 // SCR10 — My matches: Matched · Pending · Saved
-import { ArrowRight, Clock, Eye, Trash2, Undo2, ArrowRightLeft, Lock } from 'lucide-react'
+import { ArrowRight, Clock, Eye, Trash2, Undo2, ArrowRightLeft, Lock, Hourglass, TimerReset, ThumbsUp, ThumbsDown } from 'lucide-react'
 import { COMPETITIONS, PEOPLE, TEAMS } from '../data/mock.js'
 import { scorePair, given } from '../engine/matching.js'
 import { navigate, useStore, useUI, matchesFor, otherSideId, matchKey } from '../state/store.jsx'
 import { useMatchActions } from '../state/actions.js'
 import { Avatar, Badge, Button, EmptyState, Label, Segmented, SimTag, StickerBurst, StickerStar, cx } from '../components/ui.jsx'
 import { FbMark, fbAccess } from '../components/Facebook.jsx'
+import { canExtend, hoursLeft, leftText, votesFor } from '../state/extras.js'
 
 export const STATUS = {
   matched: { tone: 'success', label: 'Mutual match' },
@@ -43,7 +44,7 @@ export default function MyMatches({ tab }) {
       <Segmented label="Filter matches" value={tab} onChange={setTab} options={[
         { value: 'matched', label: 'Matched', count: matches.length },
         { value: 'pending', label: 'Pending', count: pending.length },
-        { value: 'saved', label: 'Saved', count: saved.length },
+        { value: 'saved', label: isLeader ? 'Shortlist' : 'Saved', count: saved.length },
       ]} />
 
       <div className="matches__list">
@@ -63,7 +64,12 @@ export default function MyMatches({ tab }) {
                 <Badge tone={s.tone}>{s.label}</Badge>
               </div>
               <span className="mrow__score"><b>{r.score}%</b> fit</span>
-              <p className="mrow__last">{m.log[m.log.length - 1].text}</p>
+              <p className="mrow__last">
+                {m.status === 'matched' ? (
+                  <span className={cx('mrow__due', hoursLeft(m, state) <= 12 && 'is-urgent')}><Hourglass aria-hidden /> {leftText(hoursLeft(m, state))}. One of you needs to start the conversation.</span>
+                ) : m.log[m.log.length - 1].text}
+                {canExtend(m, state, persona) && <><br /><button className="link link--sm" onClick={() => { dispatch({ type: 'extend', id: m.id }); toast('Extended by 24 hours. You can do this once.') }}><TimerReset aria-hidden /> Extend 24 h</button></>}
+              </p>
               <div className="mrow__act">
                 {fb?.other.status === 'shared' && (
                   <a className="fbbtn" href={fb.other.url} target="_blank" rel="noopener noreferrer" title={`Open ${fbWho}'s Facebook${fb.other.simulated ? ' (demo link)' : ''}`}>
@@ -123,7 +129,7 @@ export default function MyMatches({ tab }) {
                 {d === 'interested' ? <Badge tone="neutral" icon={Clock}>Waiting for reply</Badge> : <Badge tone="info" icon={null}>Saved</Badge>}
               </div>
               <span className="mrow__score"><b>{r.score}%</b> fit</span>
-              <p className="mrow__last">{r.headline}</p>
+              <p className="mrow__last">{r.headline}{isLeader && (() => { const v = votesFor(id, r.score, state); return <><br /><span className="mrow__votes"><ThumbsUp aria-hidden /> {v.up}/{v.total} of the team agree{!state.votes[id] && ' · add your vote in the profile'}</span></> })()}</p>
               <div className="mrow__act">
                 {d !== 'interested' && d !== 'unavailable' && <Button iconRight={ArrowRight} onClick={() => actions.interested(id)}>Interested</Button>}
                 <Button variant="secondary" icon={Eye} onClick={() => open({ type: 'profile', id })}>View</Button>

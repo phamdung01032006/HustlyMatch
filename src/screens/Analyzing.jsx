@@ -5,6 +5,7 @@ import { CAPS, COMPETITIONS } from '../data/mock.js'
 import { recommend, normalisationStats, profileIdOf, WEIGHTS } from '../engine/matching.js'
 import { navigate, useStore } from '../state/store.jsx'
 import { Label, SimTag } from '../components/ui.jsx'
+import { completeness, prioritySenders } from '../state/extras.js'
 
 export default function Analyzing() {
   const { state, dispatch, world, call, remote } = useStore()
@@ -25,7 +26,18 @@ export default function Analyzing() {
     if (done.current) return
     done.current = true
     const decided = state.decisions[persona]
-    const queue = (ranked) => dispatch({ type: 'queue', ids: ranked.map((r) => profileIdOf(persona, r)).filter((id) => !decided[id]) })
+    // Ranking stays the engine's. On top of it: profiles that sent me a priority interest come first
+    // (§3.1), and equal scores are broken by profile completeness (§3.7).
+    const queue = (ranked) => {
+      const fill = (id) => completeness(id, world, state).pct
+      const order = ranked
+        .map((r, i) => ({ id: profileIdOf(persona, r), score: r.score, i }))
+        .filter((x) => !decided[x.id])
+        .sort((a, b) => (b.score - a.score) || (fill(b.id) - fill(a.id)) || (a.i - b.i))
+        .map((x) => x.id)
+      const first = prioritySenders(state, persona, order)
+      dispatch({ type: 'queue', ids: [...first, ...order.filter((id) => !first.includes(id))] })
+    }
     queue(rec.ranked)
     // Server mode: the ranking comes from the API (same algorithm as the local engine).
     if (remote) call('/api/recommendations').then((r) => queue(r.ranked)).catch(() => {})

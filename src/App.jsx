@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { MotionConfig, AnimatePresence, motion } from 'motion/react'
-import { Bell, ChevronDown, FlaskConical, LogOut, UserPlus, RotateCcw, X, Inbox, SlidersHorizontal, Compass, ArrowLeft, Palette, Sun, Moon, Pause, Play, Home as HomeIcon, Search, CircleUser } from 'lucide-react'
+import { Bell, ChevronDown, FlaskConical, LogOut, UserPlus, RotateCcw, X, Inbox, SlidersHorizontal, Compass, ArrowLeft, Palette, Sun, Moon, Pause, Play, Home as HomeIcon, Search, CircleUser, EyeOff, Eye, Users, FastForward, BellRing } from 'lucide-react'
 import { StoreProvider, navigate, useRoute, useStore, useUI, matchesFor } from './state/store.jsx'
 import { useAccount, useStartFind } from './state/actions.js'
 import { ago, daysUntil, guardRedirect, routeOf } from './state/nav.js'
+import { DAY, isHiddenFor, isPaused, nowOf, nudgesFor } from './state/extras.js'
 import { Avatar, Toasts, Button, cx, Badge, StickerStar, StickerBurst, StickerPiece } from './components/ui.jsx'
 import { PEOPLE, PERSONAS, COMPETITIONS, TEAMS } from './data/mock.js'
 import CompetitionDetail from './screens/CompetitionDetail.jsx'
@@ -147,6 +148,8 @@ function AccountMenu() {
       {open && (
         <div className="pop__panel" role="menu" aria-label="Account">
           <div className="pop__who"><Avatar id={me.id} size="md" /><span><b>{me.name}</b><small>Demo account</small></span></div>
+          <a className="pop__item" role="menuitem" href="#/match/preferences/edit" onClick={() => setOpen(false)}><SlidersHorizontal aria-hidden /> Preferences & free time</a>
+          <ProfileMenuItems onDone={() => setOpen(false)} />
           <button type="button" role="menuitem" className="pop__item" onClick={() => { setOpen(false); signOut() }}><LogOut aria-hidden /> Sign out</button>
         </div>
       )}
@@ -154,20 +157,54 @@ function AccountMenu() {
   )
 }
 
+/** Pause my profile (§3.13) and, for students, find a team as a pair (§3.11). */
+function ProfileMenuItems({ onDone }) {
+  const { state, dispatch } = useStore()
+  const { open, toast } = useUI()
+  const paused = isPaused(state, state.persona)
+  return (
+    <>
+      <button type="button" role="menuitem" className="pop__item" onClick={() => { onDone(); dispatch({ type: 'pause', value: !paused }); toast(paused ? 'Your profile shows in recommendations again.' : 'Profile paused. Nobody sees you in recommendations.') }}>
+        {paused ? <Eye aria-hidden /> : <EyeOff aria-hidden />} {paused ? 'Show my profile again' : 'Pause my profile'}
+      </button>
+      {state.persona === 'u-linh' && <button type="button" role="menuitem" className="pop__item" onClick={() => { onDone(); open({ type: 'pair' }) }}><Users aria-hidden /> {state.pair?.['u-linh'] ? 'Pair settings' : 'Find with a friend'}</button>}
+    </>
+  )
+}
+
 function BellMenu() {
-  const { state } = useStore()
+  const { state, world } = useStore()
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
   useDismiss(ref, open, () => setOpen(false))
-  const events = matchesFor(state, state.persona)
+  const mine = matchesFor(state, state.persona)
+  const events = mine
     .flatMap((m) => m.log.map((l) => ({ ...l, m })))
     .sort((a, b) => b.t - a.t)
     .slice(0, 8)
+  const q = state.queue[state.persona]
+  const unseen = q ? q.ids.slice(q.pos).filter((id) => !state.decisions[state.persona][id] && !isHiddenFor(state, state.persona, id)).length : null
+  const nudges = nudgesFor({ state, persona: state.persona, world, matches: mine, unseen }) // §3.9
+  const now = nowOf(state)
   return (
     <div ref={ref} className="pop pop--bell">
-      <button type="button" className="ibtn ibtn--ghost ibtn--sm" aria-label="Notifications" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen((o) => !o)}><Bell aria-hidden />{events.length > 0 && <i className="pop__dot" aria-hidden />}</button>
+      <button type="button" className="ibtn ibtn--ghost ibtn--sm" aria-label={`Notifications${nudges.length ? `, ${nudges.length} reminders` : ''}`} aria-haspopup="true" aria-expanded={open} onClick={() => setOpen((o) => !o)}><Bell aria-hidden />{(events.length > 0 || nudges.length > 0) && <i className="pop__dot" aria-hidden />}</button>
       {open && (
         <div className="pop__panel pop__panel--wide" role="region" aria-label="Recent match events">
+          {nudges.length > 0 && (
+            <>
+              <span className="label">Reminders</span>
+              <ul className="pop__list">
+                {nudges.map((n) => (
+                  <li key={n.key}>
+                    <a className={cx('pop__ev pop__ev--nudge', `is-${n.tone}`)} href={`#${n.to}`} onClick={() => setOpen(false)}>
+                      <BellRing aria-hidden /><span>{n.text}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           <span className="label">Recent match events</span>
           {events.length ? (
             <ul className="pop__list">
@@ -176,7 +213,7 @@ function BellMenu() {
                 return (
                   <li key={`${e.m.id}-${i}`}>
                     <a className="pop__ev" href={`#/match/connect/${encodeURIComponent(e.m.id)}`} onClick={() => setOpen(false)}>
-                      <b>{other}</b><span>{e.text}</span><small>{ago(e.t)}</small>
+                      <b>{other}</b><span>{e.text}</span><small>{ago(e.t, now)}</small>
                     </a>
                   </li>
                 )
@@ -392,7 +429,8 @@ function MobileTabs({ path }) {
         {me && (
           <div className="pop__panel pop__panel--up" role="menu" aria-label="Me">
             <div className="pop__who"><Avatar id={person.id} size="md" /><span><b>{person.name}</b><small>Demo account</small></span></div>
-            <a className="pop__item" role="menuitem" href="#/match/preferences/edit" onClick={() => setMe(false)}><SlidersHorizontal aria-hidden /> Preferences</a>
+            <a className="pop__item" role="menuitem" href="#/match/preferences/edit" onClick={() => setMe(false)}><SlidersHorizontal aria-hidden /> Preferences & free time</a>
+            <ProfileMenuItems onDone={() => setMe(false)} />
             <button type="button" className="pop__item" role="menuitem" onClick={() => { setMe(false); signOut() }}><LogOut aria-hidden /> Sign out</button>
           </div>
         )}
@@ -450,6 +488,15 @@ function DemoPanel() {
             <span className="demo__toggle" aria-hidden />
             <span>Simulate AI outage <small>Shows the rule-based fallback (NFR08)</small></span>
           </label>
+          <div className="demo__time">
+            <span className="label"><FastForward aria-hidden /> Time travel{state.clockOffset ? ` · +${Math.round(state.clockOffset / DAY)} d` : ''}</span>
+            <small>Shows match deadlines (72 h), reminders and the 7-day check-in.</small>
+            <div className="demo__row">
+              <Button size="sm" variant="secondary" onClick={() => { dispatch({ type: 'clock', add: DAY }); toast('Demo clock: +1 day') }}>+1 day</Button>
+              <Button size="sm" variant="secondary" onClick={() => { dispatch({ type: 'clock', add: 7 * DAY }); toast('Demo clock: +7 days') }}>+7 days</Button>
+              {state.clockOffset > 0 && <Button size="sm" variant="ghost" onClick={() => { dispatch({ type: 'clock', reset: true }); toast('Demo clock back to now') }}>Back to now</Button>}
+            </div>
+          </div>
           <div className="demo__guide">
             <span className="label">Suggested demo path</span>
             <ol>

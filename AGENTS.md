@@ -89,8 +89,9 @@ Kết quả là các mức strong / good / possible / low, kèm lời giải th�
 2. **Sửa dữ liệu thì sinh lại theo đúng thứ tự:** `node scripts/gen_mock.mjs` → `node scripts/export_seed.mjs` → `node scripts/dump_engine.mjs` → `pytest`. Generator dùng seed cố định (2026), nên chạy lại vẫn ra đúng dữ liệu cũ.
 3. **Kịch bản demo phải chạy đúng.** Xem bảng vai trò trong `docs/DATA.md`. Với Linh, Team Phoenix đứng #1 và The Next Wave #2. Với Quân, Minh Anh #1 và Linh #2. Interested với Phoenix thành match ngay. Byte Brigade tự hết chỗ khi có người quan tâm. Northstar đã đủ người.
 4. **Server trả state đúng dạng frontend đang dùng.** Mọi API ghi dữ liệu đều trả về ảnh chụp state. Đổi tên trường ở một bên thì sửa cả bên kia.
-5. **Đăng nhập là giả lập, chỉ có ở frontend.** Không có tài khoản thật. `signIn` và `signOut` không gửi lên server (`requestFor` trả về `null`). Lý do và phạm vi ở `docs/LOGIN_FLOW_PLAN.md` và `docs/LOGIN.md`.
-6. **Chuyển trạng thái match:**
+5. **Đăng nhập là giả lập, chỉ có ở frontend.** Không có tài khoản thật. `signIn` và `signOut` không gửi lên server (`requestFor` trả về `null`). Lý do và phạm vi ở `docs/PROGRESS.md` §3.
+6. **State chỉ lưu trong trình duyệt** (`docs/PROGRESS.md` §6): `clockOffset`, `priority`, `extended`, `blocked`, `reports`, `paused`, `filters`, `profile`, `votes`, `checkin`, `pair`, `pairJoined`. `requestFor` trả `null` cho các action này. Đừng thêm key trùng tên vào state của server. Sửa `src/state/extras.js` thì chạy `npm run test:features`.
+7. **Chuyển trạng thái match:**
    - matched → connecting, invited hoặc closed.
    - connecting → invited hoặc closed.
    - invited → closed.
@@ -98,7 +99,7 @@ Kết quả là các mức strong / good / possible / low, kèm lời giải th�
 
 ## 6. Việc còn lại (theo thứ tự ưu tiên)
 
-1. **Bấm thử toàn bộ trên trình duyệt** (chưa ai làm; mục 15 trong `docs/PROGRESS.md`). Đi theo phần "Demo path" trong `README.md`, trên máy tính và ở độ rộng ≤767px và ≤380px. Cần soi kỹ:
+1. **Bấm thử toàn bộ trên trình duyệt** (chưa ai làm; mục 17 trong `docs/PROGRESS.md`). Đi theo phần "Demo path" trong `README.md`, trên máy tính và ở độ rộng ≤767px và ≤380px. Cần soi kỹ:
    - Lúc mới mở trang, có bị chuyển về `#/login` đúng không.
    - Màn Home của Linh và của Quân.
    - Menu avatar, chuông thông báo, thanh tab dưới trên điện thoại.
@@ -106,8 +107,8 @@ Kết quả là các mức strong / good / possible / low, kèm lời giải th�
    - Cả hai chế độ: trình duyệt và server.
 2. **Sửa lỗi** tìm được ở bước 1. Mỗi lỗi sửa xong chạy lại `npm run build`, và cả `pytest` nếu có đụng backend.
 3. **Không bắt buộc:**
-   - Build lại `gh-pages` (cách làm ở mục "Lưu ý" trong `docs/PROGRESS.md`).
-   - Làm giao diện gọn hơn theo `docs/MOBILE_UI.md`.
+   - Build lại `gh-pages` (cách làm ở mục 8 "Deploy" trong `docs/PROGRESS.md`).
+   - Làm giao diện gọn hơn theo `docs/PROGRESS.md` §4.
 
 **Ngoài phạm vi, trừ khi chủ dự án yêu cầu:**
 - Tài khoản thật (mật khẩu, token, Postgres).
@@ -126,11 +127,8 @@ Kết quả là các mức strong / good / possible / low, kèm lời giải th�
 | File | Nội dung |
 |---|---|
 | `README.md` | Cách chạy, đường đi demo 3 phút, cấu trúc thư mục |
-| `docs/PROGRESS.md` | Việc đã làm, danh sách API, lưu ý khi deploy |
+| `docs/PROGRESS.md` | Mọi việc đã làm: đăng nhập/Home, giao diện điện thoại, vuốt thẻ, 15 tính năng ghép đội, API, deploy, nhật ký |
 | `docs/MATCHING.md` | Thuật toán ghép đội và công thức |
 | `docs/EMBEDDING_MODEL.md` | Vì sao chọn Qwen3-Embedding-0.6B, cách hiệu chỉnh ngưỡng |
 | `docs/DATA.md` | Dữ liệu demo: vai trò từng persona, cách sinh, phân bố, kết quả xếp hạng |
-| `docs/LOGIN.md` | Đăng nhập, đăng ký, Home như đã làm |
-| `docs/LOGIN_FLOW_PLAN.md` | Kế hoạch gốc của phần đăng nhập và các chỗ làm khác kế hoạch |
-| `docs/MOBILE_UI.md` | Giao diện điện thoại |
 | `docs/HANDOFF.md` | Định hướng thiết kế, checklist, giả định, giới hạn |

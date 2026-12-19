@@ -1,19 +1,21 @@
-// Competition home after sign-in (docs/LOGIN_FLOW_PLAN.md §3.4): my team · matches · find more.
-import { ArrowRight, CalendarDays, Clock, Search, Sparkles } from 'lucide-react'
+// Competition home after sign-in (docs/PROGRESS.md §3): my team · matches · find more.
+import { AlertTriangle, ArrowRight, BellRing, CalendarDays, Clock, EyeOff, Hourglass, Search, Sparkles, Star, Users, UserCog, Frown, Meh, Smile, Check } from 'lucide-react'
 import { CAPS, COMPETITIONS, PEOPLE, ROLES, TEAMS } from '../data/mock.js'
 import { filterCandidates, filterTeams, given, rolesOf, teamGap } from '../engine/matching.js'
 import { navigate, useStore, useUI, matchesFor, otherSideId } from '../state/store.jsx'
 import { daysUntil } from '../state/nav.js'
 import { useStartFind } from '../state/actions.js'
-import { Avatar, Badge, Button, Label, Slots, StickerStar } from '../components/ui.jsx'
+import { Avatar, Badge, Button, Label, Slots, StickerStar, SimTag, cx } from '../components/ui.jsx'
+import { CHECKIN_DEMO_STAT, checkinDue, completeness, hoursLeft, isHiddenFor, isPaused, leftText, nudgesFor, pairOf, receivedPriority, selfIdOf } from '../state/extras.js'
+import { useMatchActions } from '../state/actions.js'
 import { STATUS } from './MyMatches.jsx'
 
 const comp = COMPETITIONS.bic26
 const LIVE = ['matched', 'connecting', 'invited']
 
 export default function Home() {
-  const { state, world } = useStore()
-  const { open } = useUI()
+  const { state, world, dispatch } = useStore()
+  const { open, toast } = useUI()
   const startFind = useStartFind()
   const p = state.persona
   const isLeader = p === 'u-quan'
@@ -37,12 +39,17 @@ export default function Home() {
   // Already interested in me (simulated profiles + the other persona)
   const decided = state.decisions[p]
   const eligible = isLeader ? filterCandidates('t-nextwave', world).eligible : filterTeams(p, world).eligible
-  const likedMe = eligible.filter((id) => !decided[id] && !matchedIds.has(id) && (isLeader ? world.people[id].likesTeams?.includes('t-nextwave') : world.teams[id].likesUsers?.includes(p)))
+  const likedMe = eligible.filter((id) => !decided[id] && !matchedIds.has(id) && !isHiddenFor(state, p, id) && (isLeader ? world.people[id].likesTeams?.includes('t-nextwave') : world.teams[id].likesUsers?.includes(p)))
 
   const q = state.queue[p]
-  const unseen = q ? Math.max(0, q.ids.length - q.pos) : null
+  const aheadIds = q ? q.ids.slice(q.pos).filter((id) => !decided[id] && !isHiddenFor(state, p, id)) : []
+  const unseen = q ? aheadIds.length : null
   const asked = !!state.prefs[p] || !!state.prefsSkipped[p]
   const canFind = !full && !(!isLeader && team)
+  const nudges = nudgesFor({ state, persona: p, world, matches: all, unseen })
+  const picks = canFind ? aheadIds.slice(0, 3) : [] // §3.3: best fits not seen yet (the deck is ranked)
+  const due = checkinDue(state, p, all)
+  const pair = !isLeader ? pairOf(state) : null
 
   return (
     <div className="page container home">
@@ -53,6 +60,21 @@ export default function Home() {
         </div>
         <a className="link link--dark" href="#/">Competition page <ArrowRight aria-hidden /></a>
       </header>
+
+      {/* Reminders (§3.9), most urgent first */}
+      {nudges.slice(0, 2).map((n) => (
+        <div key={n.key} className={`banner banner--${n.tone === 'warning' ? 'warning' : n.tone === 'success' ? 'success' : 'info'} banner--compact hnudge`} role="status">
+          {n.tone === 'warning' ? <AlertTriangle aria-hidden /> : n.tone === 'success' ? <Star aria-hidden /> : <BellRing aria-hidden />}
+          <p>{n.text}{n.note && <> <i>“{n.note}”</i></>}</p>
+          <div className="banner__act"><Button size="sm" variant="ink" iconRight={ArrowRight} onClick={() => navigate(n.to)}>Open</Button></div>
+        </div>
+      ))}
+
+      {/* Check-in, 7 days after joining (§3.14) */}
+      {due && <CheckIn persona={p} dispatch={dispatch} toast={toast} team={world.teams[due.teamId]} />}
+      {state.checkin[p] && all.some((m) => m.status === 'joined') && (
+        <p className="hcheck__done"><Check aria-hidden /> Thanks for the check-in. {CHECKIN_DEMO_STAT}% of teams formed with Hustly Match say it's going well. <SimTag>Demo figure</SimTag></p>
+      )}
 
       {/* 1 — My team */}
       <section className="slab slab--paper hblock" aria-labelledby="h-team">
@@ -88,7 +110,7 @@ export default function Home() {
                   <li key={m.id}>
                     <button type="button" className="hrow hrow--live" onClick={() => navigate(`/match/connect/${encodeURIComponent(m.id)}`)}>
                       <Avatar id={id} size="md" />
-                      <span className="hrow__txt"><b>{nameOf(id)}</b><small>{isLeader ? 'matched with your team' : 'matched with you'}</small></span>
+                      <span className="hrow__txt"><b>{nameOf(id)}</b><small>{m.status === 'matched' ? <><Hourglass aria-hidden /> {leftText(hoursLeft(m, state))}</> : isLeader ? 'matched with your team' : 'matched with you'}</small></span>
                       <Badge tone={STATUS[m.status].tone}>{STATUS[m.status].label}</Badge>
                       <ArrowRight className="hrow__go" aria-hidden />
                     </button>
@@ -107,7 +129,7 @@ export default function Home() {
                 <li key={id}>
                   <button type="button" className="hrow" onClick={() => open({ type: 'profile', id })}>
                     <Avatar id={id} size="md" />
-                    <span className="hrow__txt"><b>{nameOf(id)}</b><small><Sparkles aria-hidden /> {isLeader ? 'is interested in your team' : 'is interested in you'}</small></span>
+                    <span className="hrow__txt"><b>{nameOf(id)}</b><small>{receivedPriority(state, p, id) ? <><Star aria-hidden /> sent you a priority interest</> : <><Sparkles aria-hidden /> {isLeader ? 'is interested in your team' : 'is interested in you'}</>}</small></span>
                     <ArrowRight className="hrow__go" aria-hidden />
                   </button>
                 </li>
@@ -126,6 +148,21 @@ export default function Home() {
           <Label id="h-find">Find</Label>
           <h2 className="hblock__title">{isLeader ? 'Find teammates' : 'Find a team'}</h2>
           <p className="hblock__txt">{unseen === null ? 'We\u2019ll ask what you\u2019re looking for first' : unseen > 0 ? `${unseen} profile${unseen > 1 ? 's' : ''} not seen yet` : 'You\u2019ve seen everyone for now'}</p>
+          {picks.length > 0 && (
+            <div className="hpicks">
+              <Label>Best fits today</Label>
+              <ul>
+                {picks.map((id) => (
+                  <li key={id}>
+                    <button type="button" className="hpick" onClick={() => open({ type: 'profile', id })}>
+                      <Avatar id={id} size="sm" /><span>{nameOf(id)}</span>
+                      {receivedPriority(state, p, id) && <Star className="hpick__star" aria-label="priority interest" />}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div><Button variant="ink" size="lg" icon={Search} iconRight={ArrowRight} onClick={startFind}>{asked ? 'Continue finding' : 'Start finding'}</Button></div>
         </section>
       ) : (
@@ -134,7 +171,49 @@ export default function Home() {
           {isLeader && <button type="button" className="link link--sm" onClick={startFind}>Browse candidates anyway</button>}
         </p>
       )}
+
+      {/* 4 — My profile: completeness (§3.7), pause (§3.13), pair (§3.11) */}
+      <ProfileBlock state={state} world={world} dispatch={dispatch} toast={toast} open={open} isLeader={isLeader} pair={pair} canFind={canFind} />
     </div>
+  )
+}
+
+function ProfileBlock({ state, world, dispatch, toast, open, isLeader, pair, canFind }) {
+  const p = state.persona
+  const self = selfIdOf(p)
+  const c = completeness(self, world, state)
+  const paused = isPaused(state, p)
+  return (
+    <section className="slab slab--paper hblock hprof" aria-labelledby="h-prof">
+      <div className="hblock__bar"><Label id="h-prof">{isLeader ? 'Team profile' : 'My profile'}</Label><span className="hprof__pct">{c.pct}%</span></div>
+      <span className="hprof__bar" role="img" aria-label={`Profile ${c.pct}% complete`}><i style={{ width: `${c.pct}%` }} /></span>
+      <p className="hblock__txt">{c.next ? <>Add {c.next} to rank higher when scores are tied.</> : 'Complete. Nice.'}</p>
+      <div className="hprof__btns">
+        <Button size="sm" variant="secondary" icon={UserCog} onClick={() => navigate('/match/preferences/edit')}>Edit answers & free time</Button>
+        {!isLeader && canFind && <Button size="sm" variant="secondary" icon={Users} onClick={() => open({ type: 'pair' })}>{pair ? `Pair: ${PEOPLE[pair.friendId].name.split(' ').slice(-1)[0]}` : 'Find with a friend'}</Button>}
+      </div>
+      <label className="privacy hprof__pause">
+        <input type="checkbox" checked={paused} onChange={() => { dispatch({ type: 'pause', value: !paused }); toast(paused ? 'Your profile shows in recommendations again.' : 'Profile paused. Nobody sees you in recommendations until you turn it back on.') }} />
+        <span className="demo__toggle" aria-hidden />
+        <span><b>Pause my profile</b><small><EyeOff aria-hidden /> {paused ? 'Hidden from recommendations.' : 'Hide from recommendations, for example once you’ve found a team.'}</small></span>
+      </label>
+    </section>
+  )
+}
+
+function CheckIn({ persona, dispatch, toast, team }) {
+  const pick = (value) => { dispatch({ type: 'checkin', value }); toast('Thanks. Only Hustly sees this.') }
+  return (
+    <section className="slab slab--paper hblock hcheck" aria-labelledby="h-check">
+      <Label id="h-check">One question · 7 days after joining</Label>
+      <h2 className="hblock__title">How's {team.name} going?</h2>
+      <div className="hcheck__btns">
+        <Button variant="secondary" icon={Smile} onClick={() => pick('good')}>Going well</Button>
+        <Button variant="secondary" icon={Meh} onClick={() => pick('ok')}>Okay</Button>
+        <Button variant="secondary" icon={Frown} onClick={() => pick('bad')}>Not great</Button>
+      </div>
+      <p className="fine">Private. Nobody on the team sees your answer.</p>
+    </section>
   )
 }
 
