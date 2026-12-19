@@ -1881,3 +1881,10 @@ button.mtabs__item { background: none; border: 0; font: 600 11.5px/1 var(--font-
   .toast__x { width: 26px; height: 26px; }
   .toast__x svg { width: 14px; height: 14px; }
 }
+
+/* Facebook share toggle: a long link must wrap, never widen the checklist panel. */
+.privacy { grid-template-columns: 38px minmax(0, 1fr); }
+.privacy > span:last-child { min-width: 0; }
+.privacy small { align-items: flex-start; overflow-wrap: anywhere; }
+.privacy small svg { flex: none; margin-top: 2px; }
+.discuss, .discuss > *, .contact { min-width: 0; }
